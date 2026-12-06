@@ -1,0 +1,12 @@
+<resources>
+    <string name="brief_browser_tab">تصفح الويب</string>
+    <string name="brief_text_tab">خلاصة نص</string>
+    <string name="brief_title">لخّص النص المنسوخ</string>
+    <string name="brief_explain">ألصق النص الذي اخترت نسخه. يختار MA Agent حتى ثلاث جمل أصلية على جهازك، دون فتح الصفحة أو التحقق من معلوماتها أو تنفيذ تعليماتها.</string>
+    <string name="brief_paste">ألصق نص الصفحة يدويًا</string>
+    <string name="brief_limit">%1$d / %2$d</string>
+    <string name="brief_extract">استخرج الجمل الرئيسية</string>
+    <string name="brief_clear">امسح النص</string>
+    <string name="brief_result">الجمل المستخرجة</string>
+    <string name="brief_empty">لم أجد جملًا مناسبة. جرّب لصق عدة جمل كاملة.</string>
+</resources>

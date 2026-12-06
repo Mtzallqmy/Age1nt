@@ -10,7 +10,7 @@ import dev.maagent.domain.*
 import dev.maagent.domain.engine.EngineState
 import dev.maagent.domain.engine.Evidence
 import dev.maagent.domain.engine.TaskEngine
-import dev.maagent.observation.OcrResult
+import dev.maagent.observation.InspectedImage
 import dev.maagent.observation.ScreenOcr
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +27,7 @@ data class UiState(val input: String = "", val pending: Plan? = null, val busy: 
 class SessionTurn(val command: String, val outcome: Status) {
     override fun toString() = "SessionTurn(redacted, outcome=$outcome)"
 }
-data class ObservationUi(val loading: Boolean = false, val result: OcrResult? = null, val failed: Boolean = false)
+data class ObservationUi(val loading: Boolean = false, val inspected: InspectedImage? = null, val failed: Boolean = false)
 class AgentViewModel(application: Application) : AndroidViewModel(application) {
     private val engine = TaskEngine(nowMillis = { SystemClock.elapsedRealtime() })
     private val store = LocalStore(AgentDatabase.get(application).ledger())
@@ -57,7 +57,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val result = ocr.recognize(uri)
                 ensureActive()
-                observation.value = ObservationUi(result = result)
+                observation.value = ObservationUi(inspected = result)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

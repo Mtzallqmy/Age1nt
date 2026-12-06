@@ -1,0 +1,20 @@
+<resources>
+    <string name="reminder_title">تذكير مساحة العمل</string>
+    <string name="reminder_about">يرسل التذكير إشعارًا فقط، وفتحه لا يشغّل أي مهمة. قد يؤخر أندرويد وصوله. بعد إعادة تشغيل الجهاز، افتح هذه اللوحة لاستعادة التذكيرات القادمة. لن تُرسل الإشعارات الفائتة بأثر رجعي.</string>
+    <string name="reminder_notice_title">تذكير مساحة العمل</string>
+    <string name="reminder_notice_text">افتح MA Agent عندما تكون مستعدًا لمراجعة المهمة.</string>
+    <string name="reminder_when">أول تذكير</string>
+    <string name="reminder_repeat">التكرار</string>
+    <string name="reminder_choice">%1$s: %2$s</string>
+    <string name="reminder_15m">بعد ١٥ دقيقة</string>
+    <string name="reminder_hour">بعد ساعة</string>
+    <string name="reminder_day">بعد ٢٤ ساعة</string>
+    <string name="reminder_once">مرة واحدة</string>
+    <string name="reminder_daily">كل ٢٤ ساعة</string>
+    <string name="reminder_weekly">كل ٧ أيام</string>
+    <string name="reminder_due">أقرب وقت للإشعار: %1$s</string>
+    <string name="reminder_schedule">جدولة التذكير</string>
+    <string name="reminder_cancel">إلغاء التذكير</string>
+    <string name="reminder_permission_denied">اسمح بإشعارات التذكير في إعدادات أندرويد لتلقّيها.</string>
+    <string name="reminder_failed">تعذّر تحديث التذكير. حاول مرة أخرى.</string>
+</resources>

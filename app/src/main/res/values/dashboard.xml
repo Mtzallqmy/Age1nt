@@ -4,7 +4,7 @@
     <string name="dashboard_idle">No active workflow.</string>
     <string name="dashboard_finished_count">Successful step events: %1$d</string>
     <string name="dashboard_error_count">Failed step events: %1$d</string>
-    <string name="dashboard_no_schedule">Scheduled and background workflows are not supported.</string>
+    <string name="dashboard_no_schedule">Reminders can notify you; workflows do not run in the background.</string>
     <string name="dashboard_models">Engine and usage</string>
     <string name="dashboard_local_engine">Local command engine</string>
     <string name="dashboard_no_cloud">No cloud provider is connected. This engine makes no paid API calls.</string>

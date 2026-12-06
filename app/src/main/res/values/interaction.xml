@@ -12,4 +12,6 @@
     <string name="ui_session">This session</string>
     <string name="ui_clear_session">Clear conversation</string>
     <string name="ui_review_ready">Review the plan before running any step.</string>
+    <string name="ui_browser">Browser</string>
+    <string name="ui_image_preview">Preview of the selected image, not a live screen</string>
 </resources>

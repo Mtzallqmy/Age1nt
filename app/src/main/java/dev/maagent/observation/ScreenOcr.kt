@@ -28,6 +28,10 @@ enum class OcrFailure { UNSUPPORTED_SOURCE, IMAGE_UNREADABLE, RECOGNITION_FAILED
 
 class OcrException(val reason: OcrFailure) : Exception(reason.name)
 
+class InspectedImage(val result: OcrResult, val preview: Bitmap?) {
+    override fun toString() = "InspectedImage(redacted)"
+}
+
 /**
  * In-memory, bundled Latin OCR for a URI explicitly returned by the Android image picker.
  * The caller owns the picker grant and must discard cancelled results. This class neither
@@ -36,7 +40,7 @@ class OcrException(val reason: OcrFailure) : Exception(reason.name)
 class ScreenOcr(context: Context) {
     private val resolver = context.applicationContext.contentResolver
 
-    suspend fun recognize(uri: Uri): OcrResult {
+    suspend fun recognize(uri: Uri): InspectedImage {
         if (uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority.isNullOrBlank()) {
             throw OcrException(OcrFailure.UNSUPPORTED_SOURCE)
         }
@@ -63,7 +67,10 @@ class ScreenOcr(context: Context) {
                         throw OcrException(OcrFailure.RECOGNITION_FAILED)
                     }
                     ensureActive()
-                    OcrPolicy.displayResult(extracted)
+                    val (w, h) = OcrPolicy.previewSize(bitmap.width, bitmap.height)
+                    val thumbnail = if (w == bitmap.width && h == bitmap.height) bitmap.copy(Bitmap.Config.ARGB_8888, false)
+                        else Bitmap.createScaledBitmap(bitmap, w, h, true)
+                    InspectedImage(OcrPolicy.displayResult(extracted), thumbnail)
                 } finally {
                     bitmap.recycle()
                 }

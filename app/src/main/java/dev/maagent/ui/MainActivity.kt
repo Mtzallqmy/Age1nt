@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +22,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -31,6 +34,10 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.maagent.R
+import dev.maagent.automation.AutomationPanel
+import dev.maagent.brief.TextBriefPanel
+import dev.maagent.schedule.ReminderPanel
+import dev.maagent.ui.browser.AgentBrowser
 import dev.maagent.domain.Kind
 import dev.maagent.domain.Plan
 import dev.maagent.domain.Step
@@ -81,12 +88,21 @@ class MainActivity : ComponentActivity() {
     override fun onStop() { model.background(); super.onStop() }
 }
 
+private enum class AgentSection { Workspace, Browser, Dashboard }
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AgentScreen(vm: AgentViewModel, mode: AgentThemeMode, onTheme: (AgentThemeMode) -> Unit,
                         openPrivacy: () -> Boolean, openWifi: () -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
     val active = s.busy || s.pending != null || s.paused
-    var dashboard by rememberSaveable { mutableStateOf(false) }
+    var section by rememberSaveable { mutableStateOf(AgentSection.Workspace) }
+    fun select(destination: AgentSection) {
+        if (destination == section) return
+        vm.hideNote()
+        vm.clearObservation()
+        section = destination
+    }
     var erasePrompt by remember { mutableStateOf(false) }
     var themePrompt by remember { mutableStateOf(false) }
     var review by remember { mutableStateOf<String?>(null) }
@@ -101,13 +117,17 @@ private fun AgentScreen(vm: AgentViewModel, mode: AgentThemeMode, onTheme: (Agen
                         contentColor = MaterialTheme.colorScheme.onErrorContainer)) {
                     Text(stringResource(R.string.ui_emergency))
                 }
-                Row(Modifier.widthIn(max = 760.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(!dashboard, { dashboard = false; vm.hideNote() }, {
-                        Text(stringResource(R.string.ui_chat))
-                    }, Modifier.weight(1f))
-                    FilterChip(dashboard, { dashboard = true; vm.clearObservation() }, {
-                        Text(stringResource(R.string.ui_dashboard))
-                    }, Modifier.weight(1f))
+                FlowRow(Modifier.widthIn(max = 760.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AgentSection.entries.forEach { destination ->
+                        val title = when (destination) {
+                            AgentSection.Workspace -> R.string.ui_chat
+                            AgentSection.Browser -> R.string.ui_browser
+                            AgentSection.Dashboard -> R.string.ui_dashboard
+                        }
+                        FilterChip(section == destination, { select(destination) },
+                            { Text(stringResource(title)) },
+                            enabled = destination != AgentSection.Browser || !active)
+                    }
                 }
             }
         }
@@ -122,13 +142,27 @@ private fun AgentScreen(vm: AgentViewModel, mode: AgentThemeMode, onTheme: (Agen
                     style = MaterialTheme.typography.titleLarge)
                 TextButton({ themePrompt = true }) { Text(stringResource(R.string.ui_appearance)) }
             }
-            if (dashboard) {
-                val events by vm.events.collectAsStateWithLifecycle(initialValue = emptyList())
-                AgentDashboard(events = events, active = active, canManageData = !active, revealedNote = s.revealed,
-                    onToggleNote = vm::showNote, onEraseLocalData = { erasePrompt = true }, onOpenPrivacy = openPrivacy,
-                    modifier = Modifier.weight(1f).widthIn(max = 760.dp).fillMaxWidth())
-            } else {
-                AgentConversation(vm, s, active, { review = pending?.id }, Modifier.weight(1f).widthIn(max = 760.dp).fillMaxWidth())
+            val column = Modifier.weight(1f).widthIn(max = 760.dp).fillMaxWidth()
+            when (section) {
+                AgentSection.Dashboard -> {
+                    val events by vm.events.collectAsStateWithLifecycle(initialValue = emptyList())
+                    AgentDashboard(events = events, active = active, canManageData = !active, revealedNote = s.revealed,
+                        onToggleNote = vm::showNote, onEraseLocalData = { erasePrompt = true }, onOpenPrivacy = openPrivacy,
+                        modifier = column,
+                        templateContent = {
+                            AutomationPanel(enabled = !active, onReview = { commands ->
+                                val current = vm.state.value
+                                if (!current.busy && !current.paused && current.pending == null) {
+                                    select(AgentSection.Workspace)
+                                    vm.edit(commands)
+                                    vm.preview()
+                                }
+                            })
+                        },
+                        reminderContent = { ReminderPanel(enabled = !active) })
+                }
+                AgentSection.Workspace -> AgentConversation(vm, s, active, { review = pending?.id }, column)
+                AgentSection.Browser -> BrowserWorkspace(onClose = { select(AgentSection.Workspace) }, modifier = column)
             }
         }
     }
@@ -158,6 +192,21 @@ private fun AgentScreen(vm: AgentViewModel, mode: AgentThemeMode, onTheme: (Agen
         title = { Text(stringResource(R.string.erase)) }, text = { Text(stringResource(R.string.confirm_erase)) },
         confirmButton = { TextButton({ erasePrompt = false; vm.clear() }) { Text(stringResource(R.string.erase)) } },
         dismissButton = { TextButton({ erasePrompt = false }) { Text(stringResource(R.string.cancel)) } })
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BrowserWorkspace(onClose: () -> Unit, modifier: Modifier = Modifier) {
+    var brief by remember { mutableStateOf(false) }
+    Column(modifier.fillMaxSize()) {
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(!brief, { brief = false }, { Text(stringResource(R.string.brief_browser_tab)) })
+            FilterChip(brief, { brief = true }, { Text(stringResource(R.string.brief_text_tab)) })
+        }
+        if (brief) TextBriefPanel(Modifier.weight(1f).fillMaxWidth())
+        else AgentBrowser(onClose = onClose, modifier = Modifier.weight(1f).fillMaxWidth())
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -230,9 +279,14 @@ private fun AgentConversation(vm: AgentViewModel, state: UiState, active: Boolea
                     TextButton(vm::clearObservation) { Text(stringResource(R.string.cancel)) }
                 }
                 if (observation.failed) Text(stringResource(R.string.ocr_error), color = MaterialTheme.colorScheme.error)
-                observation.result?.let { result ->
-                    Text(result.text.ifBlank { stringResource(R.string.ocr_empty) })
-                    if (result.isTruncated) Text(stringResource(R.string.ocr_truncated))
+                observation.inspected?.let { inspected ->
+                    inspected.preview?.let { preview ->
+                        val image = remember(preview) { preview.asImageBitmap() }
+                        Image(image, contentDescription = stringResource(R.string.ui_image_preview),
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp), contentScale = ContentScale.Fit)
+                    }
+                    Text(inspected.result.text.ifBlank { stringResource(R.string.ocr_empty) })
+                    if (inspected.result.isTruncated) Text(stringResource(R.string.ocr_truncated))
                     TextButton(vm::clearObservation) { Text(stringResource(R.string.ocr_clear)) }
                 }
             }

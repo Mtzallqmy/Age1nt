@@ -4,7 +4,7 @@
     <string name="dashboard_idle">لا توجد مهمة نشطة.</string>
     <string name="dashboard_finished_count">أحداث الخطوات الناجحة: %1$d</string>
     <string name="dashboard_error_count">أحداث الخطوات المتعذّرة: %1$d</string>
-    <string name="dashboard_no_schedule">جدولة المهام وتشغيلها في الخلفية غير مدعومين.</string>
+    <string name="dashboard_no_schedule">التذكيرات ترسل إشعارًا فقط. لا تُنفّذ المهام في الخلفية.</string>
     <string name="dashboard_models">المحرك والاستخدام</string>
     <string name="dashboard_local_engine">محرك أوامر محلي</string>
     <string name="dashboard_no_cloud">لا يوجد مزوّد سحابي متصل. لا يجري المحرك أي طلبات مدفوعة.</string>

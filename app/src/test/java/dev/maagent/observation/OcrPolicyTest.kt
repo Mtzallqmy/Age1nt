@@ -7,6 +7,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OcrPolicyTest {
+    @Test fun previewPreservesAspectRatioWithoutUpscaling() {
+        assertEquals(640 to 320, OcrPolicy.previewSize(2048, 1024))
+        assertEquals(213 to 640, OcrPolicy.previewSize(400, 1200))
+        assertEquals(40 to 80, OcrPolicy.previewSize(40, 80))
+        assertEquals(1 to 640, OcrPolicy.previewSize(1, 2048))
+    }
+
     @Test fun rejectsInvalidOrOversizeDimensions() {
         assertNull(OcrPolicy.targetSize(0, 100))
         assertNull(OcrPolicy.targetSize(-15, 100))

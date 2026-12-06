@@ -1,6 +1,6 @@
 # MA Agent
 
-MA Agent is a native Android assistant built around a visible plan and explicit approval for each supported action. The current milestones run entirely on-device and keep the execution boundary independent of image text and external AI providers.
+MA Agent is a native Android assistant built around a visible plan and explicit approval for each supported action. The task engine runs on-device and keeps the execution boundary independent of image text and external AI providers. The browser section delegates web requests to a compatible browser, not to the engine.
 
 ## Stage 1
 
@@ -22,6 +22,11 @@ MA Agent is a native Android assistant built around a visible plan and explicit 
 The bilingual workspace adds themes, task progress, per-step approvals, optional offline speech,
 and a dashboard backed by the local event ledger. See the [interaction milestone](docs/interaction-milestone.md)
 for device requirements and features not yet implemented.
+
+## Browser and local automation
+
+The [browser and automation checkpoint](docs/browser-automation-milestone.md) documents manual
+browser handoff, local text briefs, reusable focus presets, and opt-in reminders.
 
 ## Build
 

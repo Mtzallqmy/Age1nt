@@ -26,6 +26,12 @@ internal object OcrPolicy {
         return maxOf(1, (width * scale).toInt()) to maxOf(1, (height * scale).toInt())
     }
 
+    fun previewSize(width: Int, height: Int): Pair<Int, Int> {
+        require(width > 0 && height > 0)
+        val scale = minOf(1.0, 640.0 / maxOf(width, height))
+        return maxOf(1, (width * scale).toInt()) to maxOf(1, (height * scale).toInt())
+    }
+
     fun displayResult(text: String): OcrResult {
         val result = StringBuilder()
         var truncated = false

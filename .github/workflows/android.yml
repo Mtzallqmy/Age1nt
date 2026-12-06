@@ -31,6 +31,8 @@ jobs:
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
       - name: Compile, test, and lint without creating an APK
         run: ./gradlew --no-daemon :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug
+      - name: Verify source-only security boundaries
+        run: python3 scripts/check_source_boundary.py --fresh-ci
       - name: Upload verification reports
         if: always()
         uses: actions/upload-artifact@v4

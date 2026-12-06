@@ -12,4 +12,6 @@
     <string name="ui_session">هذه الجلسة</string>
     <string name="ui_clear_session">مسح المحادثة</string>
     <string name="ui_review_ready">راجع الخطة قبل تنفيذ أي خطوة.</string>
+    <string name="ui_browser">المتصفح</string>
+    <string name="ui_image_preview">معاينة الصورة المحددة وليست بثًا مباشرًا للشاشة</string>
 </resources>
