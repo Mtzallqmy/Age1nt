@@ -224,6 +224,35 @@ class TaskEngineTest {
     }
 
     @Test
+    fun pauseAndResumeKeepsProgressButRevokesApproval() {
+        val note = approve(engine.start("note: example\nfocus: 1"))
+        assertFalse(engine.pause(note.id) is EngineState.Paused)
+        assertTrue(engine.acted(note.id))
+        val focus = pending(engine.verify(note.id, Evidence.NoteReadback("example")))
+        assertEquals(focus, engine.pause("stale"))
+        assertEquals(EngineState.Paused(2, 2, listOf(Kind.NOTE, Kind.FOCUS)), engine.pause(focus.token))
+        assertNull(engine.approve(focus.token))
+        val resumed = pending(engine.resume())
+        assertNotEquals(focus.token, resumed.token)
+        assertEquals(focus.position, resumed.position)
+        assertEquals(focus.step, resumed.step)
+        assertNull(engine.approve(focus.token))
+        assertNotNull(engine.approve(resumed.token))
+    }
+
+    @Test
+    fun pauseExpiresAndStopPreventsResuming() {
+        val preview = pending(engine.start("wifi"))
+        assertTrue(engine.pause(preview.token) is EngineState.Paused)
+        now += TaskEngine.PAUSE_TIMEOUT_MILLIS
+        halt(engine.resume(), HaltReason.APPROVAL_EXPIRED, 0, 1)
+        val another = pending(engine.start("wifi"))
+        engine.pause(another.token)
+        halt(engine.stop(), HaltReason.STOPPED, 0, 1)
+        halt(engine.resume(), HaltReason.STOPPED, 0, 1)
+    }
+
+    @Test
     fun diagnosticStringsRedactContentAndApprovalToken() {
         val preview = pending(engine.start("note: private data"))
         val note = approve(preview)

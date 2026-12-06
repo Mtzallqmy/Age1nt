@@ -1,0 +1,23 @@
+<resources>
+    <string name="media_attachment_title">Attachments</string>
+    <string name="media_attachment_privacy">File names and sizes stay in this view. Images can be inspected on your device. Attachments are not sent to the agent.</string>
+    <string name="media_choose_file">Choose a document or file</string>
+    <string name="media_choose_image">Choose an image</string>
+    <string name="media_inspect_image">Read text in this image on device</string>
+    <string name="media_remove_attachment">Remove attachment</string>
+    <string name="media_attachment_error">Could not open that attachment.</string>
+    <string name="media_attachment_unnamed">Selected file</string>
+    <string name="media_dictate">Dictate a command</string>
+    <string name="media_cancel_dictation">Cancel dictation</string>
+    <string name="media_listening">Listening on device…</string>
+    <string name="media_dictation_unavailable">On-device dictation needs Android 12 or later and an installed speech model for this language. You can still type.</string>
+    <string name="media_mic_denied">Microphone access was not granted. Type instead or change the permission in Android settings.</string>
+    <string name="media_dictation_failed">Could not recognize speech. Try again or type your command.</string>
+    <string name="media_read_status">Read status aloud</string>
+    <string name="media_stop_speaking">Stop reading aloud</string>
+    <string name="media_no_offline_voice">No installed offline voice was found for this language.</string>
+    <string name="media_speak_failed">Could not read this status aloud.</string>
+    <string name="media_mic_title">Use the microphone for dictation?</string>
+    <string name="media_mic_explanation">The installed on-device speech service listens after you tap Dictate. The recognized text becomes an editable draft; it is never run automatically.</string>
+    <string name="media_mic_continue">Request microphone access</string>
+</resources>

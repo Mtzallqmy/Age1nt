@@ -17,6 +17,12 @@ MA Agent is a native Android assistant built around a visible plan and explicit 
 - Read Latin-script text from an explicitly selected image with on-device OCR. In this version, screen text cannot become an instruction, and Arabic OCR is not included.
 - See the [engine design and remaining work](docs/engine-milestone.md).
 
+## Interaction workspace
+
+The bilingual workspace adds themes, task progress, per-step approvals, optional offline speech,
+and a dashboard backed by the local event ledger. See the [interaction milestone](docs/interaction-milestone.md)
+for device requirements and features not yet implemented.
+
 ## Build
 
 JDK 21, Android SDK Platform 36, Build Tools 36.0.0. Install the Android SDK and set `ANDROID_HOME` or open the project in Android Studio.

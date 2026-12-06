@@ -19,6 +19,7 @@ sealed interface EngineState {
         // A Room/framework logger must not receive note content or a live approval token.
         override fun toString(): String = "AwaitingApproval($position/$total, kind=${step.kind})"
     }
+    data class Paused(val position: Int, val total: Int, val kinds: List<Kind>) : EngineState
     data class Acting(val position: Int, val total: Int) : EngineState
     data class Verifying(val position: Int, val total: Int) : EngineState
     data class Completed(val total: Int) : EngineState
@@ -63,6 +64,7 @@ class TaskEngine(
     private var steps: List<Step> = emptyList()
     private var current: EngineState = EngineState.Idle
     private var approvalAt = 0L
+    private var pausedAt = 0L
     private var approvedAt = 0L
     private var actionAt: Long? = null
     private var inFlight: ApprovedAction? = null
@@ -84,6 +86,23 @@ class TaskEngine(
         steps = parsed
         stagedKinds = parsed.map { it.kind }
         return stage(0)
+    }
+
+    /** Revoke the pending approval. Pausing never suspends an already dispatched side effect. */
+    @Synchronized
+    fun pause(token: String): EngineState {
+        val pending = refresh() as? EngineState.AwaitingApproval ?: return current
+        if (pending.token != token) return current
+        steps = listOf(pending.step) + steps
+        pausedAt = nowMillis()
+        return EngineState.Paused(pending.position, pending.total, pending.kinds).also { current = it }
+    }
+
+    /** Resume by issuing a fresh review, not by running or replaying an action. */
+    @Synchronized
+    fun resume(): EngineState {
+        val paused = refresh() as? EngineState.Paused ?: return current
+        return stage(paused.position - 1)
     }
 
     /** Consumes the current token atomically. Wrong/expired/consumed tokens yield no side effect. */
@@ -173,6 +192,8 @@ class TaskEngine(
     @Synchronized
     fun stop(): EngineState {
         return when (val now = refresh()) {
+            is EngineState.Paused ->
+                finish(EngineState.Halted(HaltReason.STOPPED, now.position - 1, now.total))
             is EngineState.AwaitingApproval ->
                 finish(EngineState.Halted(HaltReason.STOPPED, now.position - 1, now.total))
             is EngineState.Acting, is EngineState.Verifying ->
@@ -209,6 +230,10 @@ class TaskEngine(
 
     private fun refresh(): EngineState {
         when (val now = current) {
+            is EngineState.Paused ->
+                if (expired(pausedAt, PAUSE_TIMEOUT_MILLIS)) {
+                    return finish(EngineState.Halted(HaltReason.APPROVAL_EXPIRED, now.position - 1, now.total))
+                }
             is EngineState.AwaitingApproval ->
                 if (expired(approvalAt, APPROVAL_TIMEOUT_MILLIS)) {
                     return finish(EngineState.Halted(HaltReason.APPROVAL_EXPIRED, now.position - 1, now.total))
@@ -249,6 +274,7 @@ class TaskEngine(
         const val MAX_STEPS = 5
         const val MAX_INPUT_LENGTH = 2_704
         const val APPROVAL_TIMEOUT_MILLIS = 120_000L
+        const val PAUSE_TIMEOUT_MILLIS = 120_000L
         const val DISPATCH_TIMEOUT_MILLIS = 10_000L
         const val ACTION_TIMEOUT_MILLIS = 125_000L
     }

@@ -1,0 +1,15 @@
+<resources>
+    <string name="ui_chat">مساحة العمل</string><string name="ui_dashboard">لوحة التحكم</string>
+    <string name="ui_appearance">المظهر</string><string name="ui_close">إغلاق</string>
+    <string name="ui_theme_system">حسب النظام</string><string name="ui_theme_light">فاتح</string>
+    <string name="ui_theme_dark">داكن</string><string name="ui_theme_amoled">أسود AMOLED</string>
+    <string name="ui_emergency">إيقاف طارئ</string><string name="ui_task">خطة المهمة</string>
+    <string name="ui_pause">تعليق قبل التنفيذ</string><string name="ui_resume">استئناف المراجعة</string>
+    <string name="ui_paused">المهمة معلّقة. يلزم تأكيد جديد للاستئناف.</string>
+    <string name="ui_awaiting">بانتظار موافقتك</string><string name="ui_running">جارٍ تنفيذ الإجراء الموافق عليه</string>
+    <string name="ui_verifying">جارٍ التحقق من النتيجة</string>
+    <string name="ui_verified_step">%1$d. %2$s (تم التحقق)</string><string name="ui_plan_step">%1$d. %2$s</string>
+    <string name="ui_session">هذه الجلسة</string>
+    <string name="ui_clear_session">مسح المحادثة</string>
+    <string name="ui_review_ready">راجع الخطة قبل تنفيذ أي خطوة.</string>
+</resources>

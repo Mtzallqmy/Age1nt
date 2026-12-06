@@ -1,0 +1,15 @@
+<resources>
+    <string name="ui_chat">Workspace</string><string name="ui_dashboard">Dashboard</string>
+    <string name="ui_appearance">Appearance</string><string name="ui_close">Close</string>
+    <string name="ui_theme_system">System default</string><string name="ui_theme_light">Light</string>
+    <string name="ui_theme_dark">Dark</string><string name="ui_theme_amoled">AMOLED black</string>
+    <string name="ui_emergency">Emergency stop</string><string name="ui_task">Task plan</string>
+    <string name="ui_pause">Pause before action</string><string name="ui_resume">Resume review</string>
+    <string name="ui_paused">Paused. Resuming requires a fresh approval.</string>
+    <string name="ui_awaiting">Waiting for your approval</string><string name="ui_running">Executing approved action</string>
+    <string name="ui_verifying">Checking the result</string>
+    <string name="ui_verified_step">%1$d. %2$s (verified)</string><string name="ui_plan_step">%1$d. %2$s</string>
+    <string name="ui_session">This session</string>
+    <string name="ui_clear_session">Clear conversation</string>
+    <string name="ui_review_ready">Review the plan before running any step.</string>
+</resources>
