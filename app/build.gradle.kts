@@ -22,6 +22,8 @@ android {
 }
 ksp { arg("room.schemaLocation", file("schemas").absolutePath) }
 dependencies {
+    // Use the strict streaming reader for bounded MCP frames; no object reflection.
+    implementation("com.google.code.gson:gson:2.11.0")
     // Bundled Latin recognizer; no model download is needed at runtime.
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("androidx.activity:activity-compose:1.10.1")
