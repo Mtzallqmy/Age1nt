@@ -1,0 +1,23 @@
+<resources>
+    <string name="mcp_title">الأدوات المحلية · MCP</string>
+    <string name="mcp_intro">احسب عدد الكلمات ونقاط ترميز يونيكود في نص تدخله. تعمل الأداة المضمّنة على جهازك دون إنترنت، ولا تحفظ النص.</string>
+    <string name="mcp_discovered">الأداة المتاحة: عدّاد النص على هذا الجهاز</string>
+    <string name="mcp_revoked">انقطع الاتصال. لا يمكن استخدام الموافقات السابقة.</string>
+    <string name="mcp_discover">اكتشاف الأدوات المحلية</string>
+    <string name="mcp_input">النص المراد عدّه</string>
+    <string name="mcp_review">مراجعة طلب العدّ</string>
+    <string name="mcp_disconnect">قطع الاتصال ومسح النص</string>
+    <string name="mcp_counts">نتيجة متحقَّقة: عدد الكلمات %1$d، ونقاط ترميز يونيكود %2$d</string>
+    <string name="mcp_failure">تعذّر التحقق من الطلب. أعد الاتصال للمحاولة من جديد.</string>
+    <string name="mcp_review_explain">هل تسمح لعدّاد النص المضمّن بقراءة النص أدناه مرة واحدة على هذا الجهاز؟</string>
+    <string name="mcp_approve">السماح مرة واحدة</string>
+    <string name="mcp_audit">آخر قرارات الصلاحيات في هذه الجلسة</string>
+    <string name="mcp_log_review">الطلب جاهز للمراجعة</string>
+    <string name="mcp_log_approve">موافقة لمرة واحدة</string>
+    <string name="mcp_log_dispatch">أُذن بالتنفيذ</string>
+    <string name="mcp_log_deny">رُفض الطلب</string>
+    <string name="mcp_log_expire">انتهت المهلة</string>
+    <string name="mcp_log_revoke">أُلغيت الصلاحية</string>
+    <string name="mcp_log_stop">توقّف التنفيذ</string>
+    <string name="mcp_log_resume">فُتحت مراجعة طلبات جديدة</string>
+</resources>

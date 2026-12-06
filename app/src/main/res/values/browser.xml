@@ -1,0 +1,16 @@
+<resources>
+    <string name="browser_title">Browser workspace</string>
+    <string name="browser_explanation">Preview the destination, then open it in a browser-powered tab or your regular browser. MA Agent does not receive the page, cookies, or sign-in details.</string>
+    <string name="browser_manual">You control the browser. Sign in, complete forms, approve downloads, and handle security checks there yourself.</string>
+    <string name="browser_search">Search</string><string name="browser_address">Web address</string>
+    <string name="browser_search_input">Search the web</string><string name="browser_address_input">HTTPS address</string>
+    <string name="browser_search_hint">After confirmation, your browser sends the search to DuckDuckGo. Do not include secrets.</string>
+    <string name="browser_address_hint">Use a full https:// address with a public-style ASCII domain name. Local names, IP addresses and embedded credentials are not supported.</string>
+    <string name="browser_preview">Preview destination</string><string name="browser_close">Close workspace</string>
+    <string name="browser_invalid">Check the address or shorten the search. Nothing was opened.</string>
+    <string name="browser_confirm_title">Open this destination?</string>
+    <string name="browser_confirm_details">Only this URL will be passed to the browser. The browser may use its existing account and cookies.</string>
+    <string name="browser_open">Open in browser</string><string name="browser_chooser">Choose a browser</string>
+    <string name="browser_dispatched">The request was handed to Android. Page loading has not been verified.</string>
+    <string name="browser_unavailable">Could not open a compatible browser. Check the browsers installed on this device.</string>
+</resources>

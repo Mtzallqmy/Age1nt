@@ -1,0 +1,75 @@
+name: Android source checks
+
+on:
+  push:
+    branches: [main, 'phase/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      # The hosted runner may not have sdkmanager on PATH.
+      - name: Prepare Android command-line tools
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          accept-android-sdk-licenses: 'true'
+          log-accepted-android-sdk-licenses: 'false'
+          packages: 'platform-tools'
+      - name: Install Android SDK components
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Compile, test, and lint without creating an APK
+        run: ./gradlew --no-daemon :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug :provider-companion:compileDebugJavaWithJavac :provider-companion:testDebugUnitTest :provider-companion:lintDebug
+      - name: Compile instrumentation and production sources without packaging
+        run: ./gradlew --no-daemon :app:compileDebugAndroidTestKotlin :app:compileReleaseKotlin :provider-companion:compileReleaseJavaWithJavac
+      - name: Verify source-only security boundaries
+        run: python3 scripts/check_source_boundary.py --fresh-ci
+      - name: Test the provider gateway without network calls
+        run: python3 -m unittest discover -s provider-companion/gateway -p "test_*.py"
+      - name: Test release-validation scripts
+        run: python3 -m unittest discover -s scripts/tests -p "test_*.py"
+      - name: Confirm the installation package lock
+        shell: bash
+        run: |
+          if ./gradlew --no-daemon :app:assembleRelease :provider-companion:bundleRelease --dry-run > package-lock.log 2>&1; then
+            cat package-lock.log
+            exit 1
+          fi
+          grep -F 'Installation packages are locked for this checkpoint.' package-lock.log
+      - name: Inventory and scan production runtime libraries
+        run: |
+          ./gradlew --no-daemon releaseDependencyInventory
+          python3 scripts/scan_runtime_dependencies.py build/reports/security/runtime-dependencies.json build/reports/security/osv-report.json
+      - name: Check ARM64 native inputs without building an APK
+        run: |
+          ./gradlew --no-daemon releaseNativeInputInventory
+          python3 scripts/check_arm64_inputs.py build/intermediates/source-native/input-aars.json build/reports/security/arm64-native-inputs.json
+      - name: Upload verification reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android-verification-reports
+          path: |
+            app/build/reports/
+            provider-companion/build/reports/
+            build/reports/security/
+            package-lock.log
+          if-no-files-found: ignore

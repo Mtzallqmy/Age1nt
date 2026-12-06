@@ -1,0 +1,16 @@
+<resources>
+    <string name="vault_history_title">Saved conversations</string>
+    <string name="vault_history_about">Nothing is saved automatically. The latest %1$d turns you save are encrypted on this device.</string>
+    <string name="vault_history_save">Save this turn</string>
+    <string name="vault_history_save_notice">Save the displayed command and its result on this device? Do not save passwords, verification codes, or other sensitive information.</string>
+    <string name="vault_history_confirm_save">Save encrypted copy</string>
+    <string name="vault_history_saved">Saved to archive</string>
+    <string name="vault_history_save_failed">Could not verify that the conversation was saved.</string>
+    <string name="vault_history_view">View saved conversations</string>
+    <string name="vault_history_empty">No conversations saved yet.</string>
+    <string name="vault_history_read_failed">Could not open the encrypted archive. No content was shown.</string>
+    <string name="vault_history_erase">Delete saved conversations</string>
+    <string name="vault_history_confirm_erase">Delete all archived conversations and their encryption key? Your private note and task records will not be affected.</string>
+    <string name="vault_history_erased">Saved conversations deleted.</string>
+    <string name="vault_history_erase_failed">Could not verify that the archive was deleted.</string>
+</resources>

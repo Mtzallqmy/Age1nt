@@ -1,0 +1,21 @@
+<resources>
+    <string name="reminder_title">Workspace reminder</string>
+    <string name="reminder_about">This only sends a notification; opening it does not run a task. Android may delay delivery. Automatic restore after a restart is optional, and missed notices are not replayed.</string>
+    <string name="reminder_notice_title">Workspace reminder</string>
+    <string name="reminder_notice_text">Open MA Agent when you are ready to review a task.</string>
+    <string name="reminder_when">First reminder</string>
+    <string name="reminder_repeat">Repeat</string>
+    <string name="reminder_choice">%1$s: %2$s</string>
+    <string name="reminder_15m">In 15 minutes</string>
+    <string name="reminder_hour">In 1 hour</string>
+    <string name="reminder_day">In 24 hours</string>
+    <string name="reminder_once">Once</string>
+    <string name="reminder_daily">Every 24 hours</string>
+    <string name="reminder_weekly">Every 7 days</string>
+    <string name="reminder_due">Earliest delivery: %1$s</string>
+    <string name="reminder_schedule">Schedule reminder</string>
+    <string name="reminder_cancel">Cancel reminder</string>
+    <string name="reminder_permission_denied">Allow reminders in Android’s notification settings to receive them.</string>
+    <string name="reminder_failed">The reminder could not be updated. Try again.</string>
+    <string name="reminder_restore">Restore after device restart</string>
+</resources>

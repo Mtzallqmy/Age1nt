@@ -1,0 +1,8 @@
+<resources>
+    <string name="audit_export_title">تصدير نشاط دون بيانات خاصة</string>
+    <string name="audit_export_notice">حتى ٢٠ حدثًا حديثًا: اليوم ونوع العملية والنتيجة فقط.</string>
+    <string name="audit_export_choose">اختيار مكان حفظ CSV</string>
+    <string name="audit_export_confirm">لن يتضمّن الملف الملاحظات أو المحادثات أو الشاشة أو بيانات الدخول أو الوقت الدقيق. يُرسَل الملف فقط إلى موقع التخزين الذي تختاره، وقد يرفعه مزوّد التخزين إن كان سحابيًا.</string>
+    <string name="audit_export_done">حُفِظ ملف CSV دون بيانات خاصة في الموقع الذي اخترته.</string>
+    <string name="audit_export_error">لم يتأكد التصدير. تحقّق من الموقع الذي اخترته.</string>
+</resources>

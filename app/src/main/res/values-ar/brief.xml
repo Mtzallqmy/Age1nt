@@ -1,0 +1,15 @@
+<resources>
+    <string name="brief_browser_tab">تصفح الويب</string>
+    <string name="brief_text_tab">خلاصة نص</string>
+    <string name="brief_title">تلخيص نص أو صفحة محفوظة</string>
+    <string name="brief_explain">ألصق نصًا أو اختر ملف HTML أو ملفًا نصيًا محليًا. يقرأ التطبيق الصفحة المحفوظة دون تشغيلها، ويختار حتى ثلاث جمل أصلية على جهازك. لا يفتح الموقع ولا ينفّذ تعليماته.</string>
+    <string name="brief_paste">ألصق نص الصفحة يدويًا</string>
+    <string name="brief_limit">%1$d / %2$d</string>
+    <string name="brief_extract">استخرج الجمل الرئيسية</string>
+    <string name="brief_clear">امسح النص</string>
+    <string name="brief_result">الجمل المستخرجة</string>
+    <string name="brief_empty">لم أجد جملًا مناسبة. جرّب لصق عدة جمل كاملة.</string>
+    <string name="brief_choose_file">اختيار ملف نصي أو HTML محلي</string>
+    <string name="brief_importing">جارٍ قراءة الملف المحدد…</string>
+    <string name="brief_import_error">استخدم نص UTF-8 لا يتجاوز ٦٬٠٠٠ حرف أو صفحة HTML محفوظة لا تتجاوز ٩٦ كيلوبايت.</string>
+</resources>

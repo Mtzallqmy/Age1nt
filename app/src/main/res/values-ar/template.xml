@@ -1,0 +1,13 @@
+<resources>
+    <string name="template_title">قالب قابل لإعادة الاستخدام للتركيز</string>
+    <string name="template_description">كل مؤقت يحتاج موافقتك ويجب أن ينتهي قبل الخطوة التالية. القالب يحفظ الإعدادات فقط، لا الموافقات.</string>
+    <string name="template_duration">مدة المؤقت</string>
+    <string name="template_repeat">عدد المؤقتات</string>
+    <string name="template_seconds">%1$d ث</string>
+    <string name="template_repetitions">%1$d</string>
+    <string name="template_wifi_last">اعرض فتح إعدادات الواي فاي كخطوة أخيرة</string>
+    <string name="template_review">راجع خطة العمل هذه</string>
+    <string name="template_save">حفظ القالب</string>
+    <string name="template_forget">نسيان القالب</string>
+    <string name="template_saved">تم حفظ القالب على هذا الجهاز.</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="vault_history_title">المحادثات المحفوظة</string>
+    <string name="vault_history_about">لا يُحفظ شيء تلقائيًا. تُشفَّر على جهازك آخر %1$d محادثة اخترت حفظها.</string>
+    <string name="vault_history_save">حفظ هذه المحادثة</string>
+    <string name="vault_history_save_notice">هل تريد حفظ الأمر المعروض ونتيجته على هذا الجهاز؟ لا تحفظ كلمات المرور أو رموز التحقق أو البيانات الحساسة الأخرى.</string>
+    <string name="vault_history_confirm_save">حفظ نسخة مشفّرة</string>
+    <string name="vault_history_saved">حُفظت في الأرشيف</string>
+    <string name="vault_history_save_failed">تعذّر التحقق من حفظ المحادثة.</string>
+    <string name="vault_history_view">عرض المحادثات المحفوظة</string>
+    <string name="vault_history_empty">لا توجد محادثات محفوظة حتى الآن.</string>
+    <string name="vault_history_read_failed">تعذّر فتح الأرشيف المشفّر، ولم يُعرض أي محتوى.</string>
+    <string name="vault_history_erase">حذف المحادثات المحفوظة</string>
+    <string name="vault_history_confirm_erase">هل تريد حذف جميع المحادثات المؤرشفة ومفتاح تشفيرها؟ لن تتأثر مذكرتك الخاصة أو سجل المهام.</string>
+    <string name="vault_history_erased">حُذفت المحادثات المحفوظة.</string>
+    <string name="vault_history_erase_failed">تعذّر التحقق من حذف الأرشيف.</string>
+</resources>

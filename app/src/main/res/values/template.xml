@@ -1,0 +1,13 @@
+<resources>
+    <string name="template_title">Reusable focus workflow</string>
+    <string name="template_description">Every timer needs approval and must finish before the next step. The preset saves settings only, never an approval.</string>
+    <string name="template_duration">Timer duration</string>
+    <string name="template_repeat">Number of timers</string>
+    <string name="template_seconds">%1$d s</string>
+    <string name="template_repetitions">%1$d</string>
+    <string name="template_wifi_last">Offer Wi-Fi settings as the final step</string>
+    <string name="template_review">Review this workflow</string>
+    <string name="template_save">Save preset</string>
+    <string name="template_forget">Forget preset</string>
+    <string name="template_saved">Preset saved on this device.</string>
+</resources>

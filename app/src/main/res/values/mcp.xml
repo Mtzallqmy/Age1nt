@@ -1,0 +1,23 @@
+<resources>
+    <string name="mcp_title">Local tools · MCP</string>
+    <string name="mcp_intro">Count words and Unicode code points in text you enter. Only the bundled, offline tool is available. Nothing is saved.</string>
+    <string name="mcp_discovered">Available: text counter on this device</string>
+    <string name="mcp_revoked">Disconnected. Previous approvals cannot be used.</string>
+    <string name="mcp_discover">Discover local tools</string>
+    <string name="mcp_input">Text to count</string>
+    <string name="mcp_review">Review text count</string>
+    <string name="mcp_disconnect">Disconnect and clear</string>
+    <string name="mcp_counts">Verified: %1$d words · %2$d Unicode code points</string>
+    <string name="mcp_failure">The request was not verified. Reconnect to try again.</string>
+    <string name="mcp_review_explain">Allow the bundled text counter to read the following text once on this device?</string>
+    <string name="mcp_approve">Allow once</string>
+    <string name="mcp_audit">Recent permission decisions (this session)</string>
+    <string name="mcp_log_review">Review prepared</string>
+    <string name="mcp_log_approve">Approved once</string>
+    <string name="mcp_log_dispatch">Dispatch authorized</string>
+    <string name="mcp_log_deny">Denied</string>
+    <string name="mcp_log_expire">Expired</string>
+    <string name="mcp_log_revoke">Permission revoked</string>
+    <string name="mcp_log_stop">Stopped</string>
+    <string name="mcp_log_resume">Enabled for new reviews</string>
+</resources>

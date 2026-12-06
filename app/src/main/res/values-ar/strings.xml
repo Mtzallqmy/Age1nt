@@ -1,0 +1,40 @@
+<resources>
+    <string name="app_name">MA Agent</string>
+    <string name="eyebrow">خاص • على جهازك</string>
+    <string name="headline">ما الذي تود فعله؟</string>
+    <string name="intro">اكتب أمرًا مدعومًا أو اختر مثالًا. لن يُنفذ أي إجراء حتى تراجعه وتوافق عليه.</string>
+    <string name="command">الأمر</string>
+    <string name="example_note">ملاحظة</string><string name="sample_note">ملاحظة: خطة الغد</string>
+    <string name="example_focus">تركيز</string><string name="sample_focus">تركيز: ٣٠</string>
+    <string name="example_wifi">واي فاي</string><string name="sample_wifi">إعدادات الواي فاي</string>
+    <string name="preview">معاينة الخطة</string><string name="plan">راجع هذا الإجراء</string>
+    <string name="note_summary">استبدال ملاحظتك المحفوظة بالنص: %1$s</string>
+    <string name="focus_summary">تشغيل مؤقّت تركيز على الشاشة لمدة %1$d ثانية. مغادرة التطبيق توقف المؤقّت.</string>
+    <string name="wifi_summary">فتح إعدادات الواي فاي في أندرويد. لا يستطيع التطبيق قراءة الشبكات أو تغييرها.</string>
+    <string name="approve">موافقة لمرة واحدة</string><string name="stop">إيقاف</string>
+    <string name="remaining">الوقت المتبقي: %1$d ثانية</string>
+    <string name="invalid">الأمر غير معروف. جرّب «ملاحظة: …» (١ إلى ٥٠٠ حرف)، أو «تركيز: ١٠» (١ إلى ١٢٠ ثانية)، أو «الواي فاي».</string>
+    <string name="done">اكتمل الإجراء.</string><string name="stopped">توقفت الخطوات المتبقية. لا يُلغي الإيقاف ما نُفّذ بالفعل.</string>
+    <string name="failed">تعذر إتمام الإجراء. تحقق من توفر الميزة على جهازك.</string>
+    <string name="empty_note">لا توجد ملاحظة محفوظة.</string><string name="erased">مُسحت الملاحظة وسجل النشاط والمحادثات المحفوظة.</string>
+    <string name="storage">مساحتي الخاصة</string><string name="show_note">عرض الملاحظة المحفوظة</string>
+    <string name="hide_note">إخفاء الملاحظة</string><string name="history">سجل النشاط</string>
+    <string name="no_history">لا توجد إجراءات بعد. لا يُحفَظ نص الأمر في السجل.</string>
+    <string name="erase">مسح البيانات المحلية</string><string name="confirm_erase">هل تريد حذف الملاحظة وسجل النشاط والمحادثات التي حفظتها يدويًا نهائيًا؟</string>
+    <string name="cancel">إلغاء</string><string name="approved">تمت الموافقة</string><string name="completed">اكتمل</string>
+    <string name="event_stopped">توقف</string><string name="event_failed">تعذر التنفيذ</string>
+    <string name="wifi_label">إعدادات الواي فاي</string>
+    <string name="approval_expired">انتهت مهلة هذه الخطة. اعرضها من جديد قبل الموافقة.</string>
+    <string name="ocr_title">قراءة لقطة شاشة</string>
+    <string name="ocr_description">على أندرويد 9 أو أحدث، اختر صورة لقراءة الحروف اللاتينية على جهازك. يُعرض النص دون حفظه أو تنفيذه. قراءة الحروف العربية غير مدعومة.</string>
+    <string name="ocr_choose">اختر صورة</string>
+    <string name="ocr_error">تعذّرت قراءة الصورة.</string>
+    <string name="ocr_empty">لم يُعثر على نص مدعوم.</string>
+    <string name="ocr_truncated">يُعرض الجزء الأول من النص فقط.</string>
+    <string name="ocr_clear">مسح النص المستخرج</string>
+    <string name="example_multi">جرّب عدة خطوات</string>
+    <string name="sample_multi">ملاحظة: خطة الدراسة\nتركيز: ١٠\nالواي فاي</string>
+    <string name="step_progress">الخطوة %1$d من %2$d</string>
+    <string name="wifi_dispatched">قبل أندرويد طلب فتح الإعدادات.</string>
+    <string name="event_committed">حُفظت بانتظار التحقق</string>
+</resources>

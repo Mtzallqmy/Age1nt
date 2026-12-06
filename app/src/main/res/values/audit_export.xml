@@ -1,0 +1,8 @@
+<resources>
+    <string name="audit_export_title">Export redacted activity</string>
+    <string name="audit_export_notice">Export up to 20 recent events: day, operation and outcome only.</string>
+    <string name="audit_export_choose">Choose where to save CSV</string>
+    <string name="audit_export_confirm">No note text, conversation, screen, credentials, or exact time will be included. Only the storage provider you choose receives the file; a cloud destination may upload it.</string>
+    <string name="audit_export_done">Redacted CSV written to your chosen location.</string>
+    <string name="audit_export_error">Export could not be confirmed. Check your chosen location.</string>
+</resources>
