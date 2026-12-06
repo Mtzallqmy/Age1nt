@@ -9,7 +9,6 @@ import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -36,13 +35,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 fun CapturePanel(enabled: Boolean, modifier: Modifier = Modifier) {
-    if (Build.VERSION.SDK_INT >= 34) CapturePanel34(enabled, modifier)
-    else AgentPanel(modifier) { Text(stringResource(R.string.capture_unsupported)) }
-}
-
-@RequiresApi(34)
-@Composable
-private fun CapturePanel34(enabled: Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val app = context.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -66,8 +58,16 @@ private fun CapturePanel34(enabled: Boolean, modifier: Modifier) {
                 val started = withTimeoutOrNull(3500) {
                     lifecycle.withResumed {
                         if (!permitted || !FrameCaptureService.noticeAvailable(app)) return@withResumed false
-                        val bounds = context.getSystemService(WindowManager::class.java)?.maximumWindowMetrics?.bounds ?: return@withResumed false
-                        val size = FramePolicy.size(bounds.width(), bounds.height()) ?: return@withResumed false
+                        val manager = context.getSystemService(WindowManager::class.java) ?: return@withResumed false
+                        val size = if (Build.VERSION.SDK_INT >= 30) {
+                            val bounds = manager.maximumWindowMetrics.bounds
+                            FramePolicy.size(bounds.width(), bounds.height())
+                        } else {
+                            val metrics = android.util.DisplayMetrics()
+                            @Suppress("DEPRECATION")
+                            manager.defaultDisplay.getRealMetrics(metrics)
+                            FramePolicy.size(metrics.widthPixels, metrics.heightPixels)
+                        } ?: return@withResumed false
                         if (!FrameSession.authorize(id, data, size)) return@withResumed false
                         runCatching {
                             app.startForegroundService(Intent(app, FrameCaptureService::class.java)
@@ -120,7 +120,7 @@ private fun CapturePanel34(enabled: Boolean, modifier: Modifier) {
                     if (state.status == FrameStatus.FAILED) Text(stringResource(R.string.capture_failed))
                     Button({
                         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@Button
-                        if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                             notificationInfo = true
                             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         } else if (!FrameCaptureService.noticeAvailable(app)) {

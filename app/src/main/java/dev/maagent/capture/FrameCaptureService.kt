@@ -14,7 +14,6 @@ import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.*
-import androidx.annotation.RequiresApi
 import dev.maagent.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,7 +65,6 @@ internal object FrameSession {
         gate.reset(); token = null; ticket = null
         mutable.value = FrameView(if (error) FrameStatus.FAILED else FrameStatus.IDLE)
     }
-    @RequiresApi(34)
     fun cancel(context: Context) {
         erase()
         context.stopService(Intent(context, FrameCaptureService::class.java))
@@ -86,17 +84,6 @@ class FrameCaptureService : Service() {
     override fun onBind(intent: Intent?) = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // The component is declared for the entire APK; fail closed if an older device
-        // ever starts it independently of the Android 14+ Compose entry point.
-        if (Build.VERSION.SDK_INT < 34) {
-            stopSelf(startId)
-            return START_NOT_STICKY
-        }
-        return startFrame(intent, startId)
-    }
-
-    @RequiresApi(34)
-    private fun startFrame(intent: Intent?, startId: Int): Int {
         if (intent?.action == STOP) {
             if (intent.getStringExtra(ID) == sessionId) finish(null)
             else if (sessionId == null) stopSelf(startId)
@@ -116,9 +103,13 @@ class FrameCaptureService : Service() {
                 .setSmallIcon(android.R.drawable.ic_menu_camera).setOngoing(true)
                 .setContentTitle(getString(R.string.capture_notice_title)).setContentText(getString(R.string.capture_notice_body))
                 .setVisibility(Notification.VISIBILITY_SECRET)
-                .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+                .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
                 .addAction(Notification.Action.Builder(null, getString(R.string.capture_stop), stop).build()).build()
-            startForeground(614, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(614, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+            } else {
+                startForeground(614, notification)
+            }
             val manager = getSystemService(MediaProjectionManager::class.java) ?: error("No projection service")
             val p = manager.getMediaProjection(Activity.RESULT_OK, ticket.consent) ?: error("No consent")
             projection = p
@@ -182,7 +173,7 @@ class FrameCaptureService : Service() {
         private const val STOP = "dev.maagent.capture.STOP"
         private const val CHANNEL = "one-frame-capture-v1"
         internal fun noticeAvailable(c: Context): Boolean {
-            if (c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+            if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
             val nm = c.getSystemService(NotificationManager::class.java) ?: return false
             nm.createNotificationChannel(NotificationChannel(CHANNEL, c.getString(R.string.capture_notice_title),
                 NotificationManager.IMPORTANCE_LOW))
