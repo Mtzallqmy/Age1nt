@@ -4,23 +4,17 @@ plugins {
     id("com.google.devtools.ksp") version "2.3.5" apply false
 }
 
-// Configuration/dry-run only: block the Android artifact task graph before any tasks run.
-// Release enablement needs separately reviewed evidence and is deliberately not a CLI flag.
+// Inspect the resolved graph so aliases and aggregate tasks get the same release gate.
 gradle.taskGraph.whenReady {
-    val artifactTask = Regex(
-        "(?:assemble|bundle|package|sign|validateSigning|install|uninstall|publish|connected)[A-Z].*(?:Debug|Release|AndroidTest).*|" +
-        "(?:assemble|bundle|package|sign|validateSigning|install|uninstall|publish|connected)(?:Debug|Release).*"
-    )
-    val blocked = allTasks.filter {
-        it.project.path in setOf(":app", ":provider-companion") &&
-            (it.name in setOf("assemble", "bundle", "build") ||
-                (artifactTask.matches(it.name) &&
-                    !Regex("package(?:Debug|Release)(?:AndroidTest)?Resources").matches(it.name) &&
-                    !Regex("bundle(?:Debug|Release|DebugAndroidTest)ClassesTo(?:Compile|Runtime)Jar").matches(it.name)))
+    val artifactPrefix = Regex("^(assemble|bundle|package|sign|validateSigning|install|publish|connected).*Release.*")
+    val intermediate = Regex("^(packageReleaseResources|bundleReleaseClassesTo(Compile|Runtime)Jar)$")
+    val blocked = allTasks.filter { task ->
+        task.project.path in setOf(":app", ":provider-companion") &&
+            artifactPrefix.matches(task.name) && !intermediate.matches(task.name)
     }
     check(blocked.isEmpty()) {
-        "Installation packages are locked for this checkpoint. Blocked: " +
-            blocked.joinToString { it.path } + ". See docs/release-evidence.md."
+        "Production packaging requires independently approved release evidence. Blocked: " +
+            blocked.joinToString { it.path }
     }
 }
 

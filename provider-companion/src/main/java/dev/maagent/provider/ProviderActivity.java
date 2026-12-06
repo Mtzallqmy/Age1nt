@@ -56,7 +56,8 @@ public final class ProviderActivity extends Activity {
  }
  private boolean trustedCaller() {
    String caller = getCallingPackage();
-   return ReturnSession.MAIN.equals(caller) &&
+   String expectedCaller = getPackageName().endsWith(".qa") ? ReturnSession.MAIN + ".qa" : ReturnSession.MAIN;
+   return expectedCaller.equals(caller) &&
        getPackageManager().checkSignatures(getPackageName(), caller) == PackageManager.SIGNATURE_MATCH;
  }
  private ReturnSession openSession(Bundle state) {
@@ -70,7 +71,7 @@ public final class ProviderActivity extends Activity {
          i.getType() == null && i.getClipData() == null && i.getSelector() == null && (i.getFlags() & grants) == 0) {
        Bundle b = i.getExtras();
        if (b != null && b.size() == 1 && b.containsKey(ReturnSession.REQUEST_ID))
-         return new ReturnSession(getCallingPackage(), true, b.get(ReturnSession.REQUEST_ID), now);
+         return new ReturnSession(ReturnSession.MAIN, true, b.get(ReturnSession.REQUEST_ID), now);
      }
    } catch (RuntimeException malformedOrInvisible) { /* No caller capability. */ }
    return new ReturnSession(null, false, null, now);

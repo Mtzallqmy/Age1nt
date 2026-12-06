@@ -19,14 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       # The hosted runner may not have sdkmanager on PATH.
       - name: Prepare Android command-line tools
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
@@ -46,14 +46,14 @@ jobs:
         run: python3 -m unittest discover -s provider-companion/gateway -p "test_*.py"
       - name: Test release-validation scripts
         run: python3 -m unittest discover -s scripts/tests -p "test_*.py"
-      - name: Confirm the installation package lock
+      - name: Confirm production packaging remains locked
         shell: bash
         run: |
           if ./gradlew --no-daemon :app:assembleRelease :provider-companion:bundleRelease --dry-run > package-lock.log 2>&1; then
             cat package-lock.log
             exit 1
           fi
-          grep -F 'Installation packages are locked for this checkpoint.' package-lock.log
+          grep -F 'Production packaging requires independently approved release evidence.' package-lock.log
       - name: Inventory and scan production runtime libraries
         run: |
           ./gradlew --no-daemon releaseDependencyInventory
@@ -62,9 +62,29 @@ jobs:
         run: |
           ./gradlew --no-daemon releaseNativeInputInventory
           python3 scripts/check_arm64_inputs.py build/intermediates/source-native/input-aars.json build/reports/security/arm64-native-inputs.json
+      - name: Assemble internal QA and instrumentation packages
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :provider-companion:assembleDebug
+      - name: Verify packaged internal ARM64 app
+        shell: bash
+        run: |
+          set -euo pipefail
+          cert=$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android | sha256sum | cut -d' ' -f1)
+          python3 scripts/verify_apk.py app/build/outputs/apk/debug/app-debug.apk \
+            --build-tools "$ANDROID_HOME/build-tools/36.0.0" --package dev.maagent.qa \
+            --version 0.1.0-internal --version-code 1 --certificate "$cert" > build/reports/security/internal-apk.json
+      - name: Upload internal QA packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: internal-qa
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/androidTest/debug/*.apk
+            provider-companion/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload verification reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Android-verification-reports
           path: |

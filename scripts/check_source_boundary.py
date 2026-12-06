@@ -12,9 +12,10 @@ allowed = {
     "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.FOREGROUND_SERVICE",
     "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
-    "dev.maagent.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+    "dev.maagent.qa.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
 }
 root = ElementTree.parse(manifest).getroot()
+assert root.get("package") == "dev.maagent.qa", "Expected an isolated internal QA application ID"
 assert root.find("uses-sdk").get(ns + "minSdkVersion") == "26", "Android 8 main-app base expected"
 permissions = {
     child.attrib.get(ns + "name", "")
@@ -59,7 +60,7 @@ assert {a.get(ns + "name") for a in reminder[0].findall("./intent-filter/action"
 }, "Unexpected restoration broadcast"
 companion_manifest = Path("provider-companion/build/intermediates/merged_manifest/debug/processDebugMainManifest/AndroidManifest.xml")
 companion = ElementTree.parse(companion_manifest).getroot()
-assert companion.get("package") == "dev.maagent.provider"
+assert companion.get("package") == "dev.maagent.provider.qa"
 assert companion.find("uses-sdk").get(ns + "minSdkVersion") == "26", "Android 8 companion base expected"
 assert {x.get(ns + "name") for x in companion if x.tag.startswith("uses-permission")} == {
     "android.permission.INTERNET",

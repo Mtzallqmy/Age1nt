@@ -38,7 +38,7 @@ fun HandoffPanel(enabled: Boolean) {
     var gatewayReply by remember { mutableStateOf<ProviderReply?>(null) }
     var gatewayRejected by remember { mutableStateOf(false) }
     val providerGate = remember { ProviderReturnGate(SystemClock::elapsedRealtime) }
-    val provider = remember { ComponentName("dev.maagent.provider", "dev.maagent.provider.ProviderActivity") }
+    val provider = remember { ComponentName(if (context.packageName.endsWith(".qa")) "dev.maagent.provider.qa" else "dev.maagent.provider", "dev.maagent.provider.ProviderActivity") }
     fun sameSigner() = context.packageManager.checkSignatures(context.packageName, provider.packageName) ==
         PackageManager.SIGNATURE_MATCH
     @Suppress("DEPRECATION")

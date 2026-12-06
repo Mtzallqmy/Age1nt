@@ -16,6 +16,15 @@ android {
     }
     buildFeatures { compose = true }
     buildTypes {
+        debug {
+            applicationIdSuffix = ".qa"
+            versionNameSuffix = "-internal"
+            ndk {
+                val qaAbi = providers.gradleProperty("maQaAbi").orElse("arm64-v8a").get()
+                require(qaAbi in setOf("arm64-v8a", "x86_64"))
+                abiFilters += qaAbi
+            }
+        }
         release {
             ndk { abiFilters += "arm64-v8a" } // Keep emulator ABIs in debug only.
             // No debug signing fallback or embedded signing material.
