@@ -12,6 +12,8 @@ import dev.maagent.data.LocalStore
 import dev.maagent.ui.MainActivity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import java.security.KeyStore
+import java.util.UUID
 
 /**
  * Test APK only. The isolated storage check doesn't read or write the user's note.
@@ -29,17 +31,28 @@ class SmokeRunner : Instrumentation() {
         val result = Bundle()
         try {
             val db = Room.inMemoryDatabaseBuilder(targetContext, AgentDatabase::class.java).build()
+            val fixtureAlias = "dev.maagent.instrumentation." + UUID.randomUUID()
+            fun hasAlias(name: String): Boolean =
+                KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.containsAlias(name)
             try {
-                val store = LocalStore(db.ledger())
+                val originalAppAlias = hasAlias("dev.maagent.note.v1")
+                val store = LocalStore(db.ledger(), fixtureAlias)
                 runBlocking {
                     store.save("private fixture")
                     check(store.read() == "private fixture")
                     check(store.recent.first().single().outcome == "DONE")
                     check(db.ledger().read()!!.ciphertext.toString(Charsets.UTF_8) != "private fixture")
+                    check(hasAlias(fixtureAlias))
                     store.clear()
+                    check(!hasAlias(fixtureAlias))
+                    check(hasAlias("dev.maagent.note.v1") == originalAppAlias)
                     check(store.read() == null && store.recent.first().isEmpty())
                 }
-            } finally { db.close() }
+            } finally {
+                val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                if (keys.containsAlias(fixtureAlias)) keys.deleteEntry(fixtureAlias)
+                db.close()
+            }
             if (!storageOnly) runUi()
             val cases = if (storageOnly) "Room/Keystore" else "Room/Keystore + UI approval and stop"
             result.putString("stream", "PASS: $cases\n")
@@ -58,7 +71,7 @@ class SmokeRunner : Instrumentation() {
             click(R.string.preview)
             find(R.string.plan)
             click(R.string.approve)
-            click(R.string.stop)
+            click(R.string.ui_emergency)
             find(R.string.stopped)
         } finally {
             runOnMainSync { act.finish() }

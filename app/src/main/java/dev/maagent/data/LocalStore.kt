@@ -13,6 +13,8 @@ import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 @Entity(tableName = "events")
 data class Event(@PrimaryKey(autoGenerate = true) val id: Long = 0, val time: Long,
@@ -48,27 +50,42 @@ abstract class AgentDatabase : RoomDatabase() {
     }
 }
 enum class Outcome { APPROVED, COMMITTED, DONE, STOPPED, FAILED }
-class LocalStore(private val ledger: Ledger) {
+class LocalStore(private val ledger: Ledger, private val alias: String = "dev.maagent.note.v1") {
     val recent = ledger.recent()
     private fun event(kind: Kind, result: Outcome) = Event(time = System.currentTimeMillis(), kind = kind.name, outcome = result.name)
     suspend fun log(kind: Kind, result: Outcome) = ledger.record(event(kind, result))
     suspend fun save(text: String, savedOutcome: Outcome = Outcome.DONE) = withContext(Dispatchers.IO) {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, key(create = true))
-        val encrypted = VaultNote(iv = cipher.iv, ciphertext = cipher.doFinal(text.toByteArray(Charsets.UTF_8)))
-        ledger.saveNote(encrypted, event(Kind.NOTE, savedOutcome))
-    }
-    suspend fun read(): String? = withContext(Dispatchers.IO) {
-        ledger.read()?.let {
+        vaultLock.withLock {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, key(create = false), GCMParameterSpec(128, it.iv))
-            String(cipher.doFinal(it.ciphertext), Charsets.UTF_8)
+            cipher.init(Cipher.ENCRYPT_MODE, key(create = true))
+            val plain = text.toByteArray(Charsets.UTF_8)
+            try {
+                val encrypted = VaultNote(iv = cipher.iv, ciphertext = cipher.doFinal(plain))
+                ledger.saveNote(encrypted, event(Kind.NOTE, savedOutcome))
+            } finally { plain.fill(0) }
         }
     }
-    suspend fun clear() = ledger.clear()
+    suspend fun read(): String? = withContext(Dispatchers.IO) {
+        vaultLock.withLock {
+            ledger.read()?.let {
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.DECRYPT_MODE, key(create = false), GCMParameterSpec(128, it.iv))
+                val plain = cipher.doFinal(it.ciphertext)
+                try { String(plain, Charsets.UTF_8) } finally { plain.fill(0) }
+            }
+        }
+    }
+    suspend fun clear() = withContext(Dispatchers.IO) {
+        vaultLock.withLock {
+            val store = openKeys()
+            if (store.containsAlias(alias)) store.deleteEntry(alias)
+            check(!openKeys().containsAlias(alias)) { "Note key deletion could not be verified" }
+            ledger.clear()
+        }
+    }
+    private fun openKeys(): KeyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
     private fun key(create: Boolean): SecretKey {
-        val alias = "dev.maagent.note.v1"
-        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val store = openKeys()
         (store.getKey(alias, null) as? SecretKey)?.let { return it }
         check(create) { "Key unavailable" }
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
@@ -77,5 +94,8 @@ class LocalStore(private val ledger: Ledger) {
                 .build())
             generateKey()
         }
+    }
+    private companion object {
+        val vaultLock = Mutex()
     }
 }

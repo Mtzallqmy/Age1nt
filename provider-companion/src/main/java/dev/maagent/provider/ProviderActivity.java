@@ -20,7 +20,7 @@ public final class ProviderActivity extends Activity {
  private EditText host, token, prompt; private TextView result; private Button send;
  private LinearLayout box;
  private AlertDialog consent;
- private boolean ar;
+ private boolean ar, resumed;
  private volatile int generation;
  private final Handler handler=new Handler(Looper.getMainLooper());
  private final AtomicReference<HttpsURLConnection> connection=new AtomicReference<>();
@@ -46,12 +46,13 @@ public final class ProviderActivity extends Activity {
  private TextView label(String s){TextView v=new TextView(this);v.setText(s);box.addView(v);return v;}
  private EditText field(String title,int max,int type){EditText e=new EditText(this);e.setHint(title);e.setContentDescription(title);e.setInputType(type|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);e.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);e.setSaveEnabled(false);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)});box.addView(e);return e;}
  private void review(){
-   if (!send.isEnabled() || consent != null) return;
+   if (!resumed || !send.isEnabled() || consent != null) return;
    final URI uri;
    try{uri=Scope.endpoint(host.getText().toString().trim());}catch(IllegalArgumentException e){result.setText(l("Enter a public HTTPS gateway origin without a path or port.","أدخل عنوان HTTPS عامًا من دون مسار أو منفذ."));return;}
    final String t=token.getText().toString(), p=prompt.getText().toString();
+   if(Scope.looksSensitive(p)){result.setText(l("The text looks like it contains a credential or verification code. Remove it first.","يبدو أن النص يحتوي على بيانات دخول أو رمز تحقق. احذفها أولًا."));return;}
    if(!Scope.token(t)||!Scope.prompt(p)){result.setText(l("Check the gateway token and public text (1–2000 characters).","تحقق من رمز البوابة والنص العام (حتى ٢٠٠٠ حرف)."));return;}
-   AlertDialog d=new AlertDialog.Builder(this).setTitle(l("Send once?","إرسال مرة واحدة؟")).setMessage(uri.getHost()+" → OpenAI\n\n"+p+"\n\n"+l("The token is sent only to this gateway.","سيُرسل رمز الوصول إلى هذه البوابة فقط.")).setNegativeButton(android.R.string.cancel,null).setPositiveButton(l("Send","إرسال"),(a,b)->{if (consent==a && send.isEnabled()) request(uri,t,p);}).create();
+   AlertDialog d=new AlertDialog.Builder(this).setTitle(l("Send once?","إرسال مرة واحدة؟")).setMessage(uri.getHost()+" → OpenAI\n\n"+p+"\n\n"+l("The token is sent only to this gateway.","سيُرسل رمز الوصول إلى هذه البوابة فقط.")).setNegativeButton(android.R.string.cancel,null).setPositiveButton(l("Send","إرسال"),(a,b)->{if (resumed && consent==a && send.isEnabled()) request(uri,t,p);}).create();
    consent=d; d.setOnDismissListener(closed->{if (consent==closed) consent=null;});
    d.show();d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
  }
@@ -84,6 +85,13 @@ public final class ProviderActivity extends Activity {
    },"manual-public-text").start();
  }
  private void disconnect(){HttpsURLConnection c=connection.getAndSet(null);if(c!=null)c.disconnect();}
- @Override protected void onStop(){super.onStop();if(consent!=null){AlertDialog stale=consent;consent=null;stale.dismiss();}++generation;disconnect();token.setText("");prompt.setText("");result.setText("");send.setEnabled(true);handler.removeCallbacksAndMessages(null);}
+ @Override protected void onResume(){super.onResume();resumed=true;}
+ @Override protected void onPause(){
+   resumed=false;
+   if(consent!=null){AlertDialog stale=consent;consent=null;stale.dismiss();}
+   ++generation;disconnect();token.setText("");prompt.setText("");result.setText("");
+   send.setEnabled(true);handler.removeCallbacksAndMessages(null);
+   super.onPause();
+ }
  @Override protected void onSaveInstanceState(Bundle state){/* Never persist form or response. */}
 }

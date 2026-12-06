@@ -1,6 +1,7 @@
 package dev.maagent.provider;
 import java.net.URI;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 final class Scope {
   private Scope() {}
@@ -16,5 +17,12 @@ final class Scope {
     return URI.create("https://"+h+"/v1/public-text");
   }
   static boolean token(String t) {return t!=null && t.matches("[A-Za-z0-9_-]{32,128}") && !t.startsWith("sk-");}
-  static boolean prompt(String t) {return t!=null && !t.trim().isEmpty() && t.length()<=2000;}
+  static boolean prompt(String t) {return t!=null && !t.trim().isEmpty() && t.length()<=2000 && !looksSensitive(t);}
+  // High-confidence patterns only. A match blocks rather than silently rewriting the prompt.
+  private static final Pattern SECRET = Pattern.compile(
+      "-----BEGIN [A-Z0-9 ]{0,45}PRIVATE KEY-----|\\b(?:sk-|gh[pousr]_|github_pat_)[A-Za-z0-9_-]{18,}" +
+      "|\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b|\\bbearer[ \\t]+[A-Za-z0-9._~-]{18,}" +
+      "|(?:\\botp\\b|verification code|one.time code|رمز التحقق)[ \\t:=#-]{0,8}[0-9٠-٩۰-۹]{4,8}(?![0-9٠-٩۰-۹])",
+      Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+  static boolean looksSensitive(String text) {return SECRET.matcher(text).find();}
 }

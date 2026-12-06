@@ -7,3 +7,11 @@ The included Python 3 standard-library reference server binds only to 127.0.0.1:
 Supply OPENAI_API_KEY (server-side restricted application key), MA_MODEL (a Responses-compatible text model available to this account), MA_GATEWAY_TOKEN (cryptographically random URL-safe token, e.g. secrets.token_urlsafe(32)), MA_GATEWAY_EXPIRES (Unix epoch seconds no more than one hour ahead) through a protected environment and run python3 gateway/server.py. Each process permits at most 20 validated upstream requests (one concurrent), including failed requests. Restart with a new token to rotate or stop the service to revoke. Set provider billing limits separately. The service issues only POST https://api.openai.com/v1/responses, max_output_tokens 350, store false, no tools. Store false does not mean zero provider retention. The Android companion requires no preset credentials. There is no public gateway preconfigured and no live provider call in automated tests.
 
 From gateway/: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_server.py uses only loopback and a fake upstream. Run Android local tests with :provider-companion:testDebugUnitTest. No APK needed. API references: https://developers.openai.com/api/reference/python/resources/responses/methods/create and https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety
+
+The companion and loopback gateway reject recognizable credential patterns
+and labeled one-time codes. This conservative filter is not exhaustive and
+is not a replacement for keeping private data out of prompts. Leaving the
+companion invalidates the local review and clears the form; a request already
+sent may still execute or incur charges. The loopback server bounds worker
+admission and socket lifetime; the reverse proxy must still provide TLS,
+request limits, and rate limiting before deployment.

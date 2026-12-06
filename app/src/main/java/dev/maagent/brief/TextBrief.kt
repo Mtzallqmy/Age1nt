@@ -8,6 +8,8 @@ internal object TextBrief {
     const val MAX_INPUT = 6000
     private const val MAX_SENTENCES = 72
     private const val MAX_LINE = 320
+    private val whitespace = Regex("\\s+")
+    private val term = Regex("[\\p{L}\\p{N}]{2,}")
 
     fun extract(source: String, locale: Locale): List<String> {
         val safe = source.take(MAX_INPUT).filterNot {
@@ -21,7 +23,7 @@ internal object TextBrief {
         var to = iterator.next()
         var inspected = 0
         while (to != BreakIterator.DONE && inspected < MAX_SENTENCES) {
-            val original = safe.substring(from, to).trim().replace(Regex("\\s+"), " ")
+            val original = safe.substring(from, to).trim().replace(whitespace, " ")
             val terms = words(original).toSet()
             if (original.length in 12..MAX_LINE && terms.size > 1 && unique.add(original.lowercase(locale))) {
                 candidates += ListedSentence(inspected, original, terms)
@@ -37,5 +39,5 @@ internal object TextBrief {
     }
 
     private data class ListedSentence(val index: Int, val text: String, val words: Set<String>)
-    private fun words(line: String) = Regex("[\\p{L}\\p{N}]{2,}").findAll(line.lowercase(Locale.ROOT)).map { it.value }.toList()
+    private fun words(line: String) = term.findAll(line.lowercase(Locale.ROOT)).map { it.value }.toList()
 }

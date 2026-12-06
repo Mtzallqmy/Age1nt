@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -61,6 +62,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            window.decorView.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS)
+        }
         setContent {
             var mode by remember {
                 mutableStateOf(AgentThemeMode.entries.firstOrNull { it.name == preferences.getString("theme", null) }
@@ -90,6 +95,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onPause() { model.hideNote(); super.onPause() }
     override fun onStop() { model.background(); super.onStop() }
 }
 

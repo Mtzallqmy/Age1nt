@@ -11,12 +11,70 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 LIMIT = 16384
+SECRET = re.compile(
+    r"-----BEGIN [A-Z0-9 ]{0,45}PRIVATE KEY-----|\b(?:sk-|gh[pousr]_|github_pat_)[A-Za-z0-9_-]{18,}"
+    r"|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\bbearer[ \t]+[A-Za-z0-9._~-]{18,}"
+    r"|(?:\botp\b|verification code|one.time code|رمز التحقق)[ \t:=#-]{0,8}[0-9٠-٩۰-۹]{4,8}(?![0-9٠-٩۰-۹])",
+    re.IGNORECASE,
+)
+
+
+class BoundedLoopbackServer(ThreadingHTTPServer):
+    """Limit accepted work before creating any worker and apply an absolute connection age."""
+    request_queue_size = 8
+    daemon_threads = True
+
+    def __init__(self, address, handler):
+        if address[0] != "127.0.0.1":
+            raise ValueError("the gateway binds only to IPv4 loopback")
+        self.slots = threading.BoundedSemaphore(4)
+        super().__init__(address, handler)
+
+    def process_request(self, request, address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, address)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, address):
+        timer = threading.Timer(28, self.shutdown_socket, (request,))
+        timer.daemon = True
+        try:
+            timer.start()
+            super().process_request_thread(request, address)
+        finally:
+            timer.cancel()
+            self.slots.release()
+
+    @staticmethod
+    def shutdown_socket(request):
+        try:
+            request.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+
+    def handle_error(self, request, client_address):
+        # Do not print request context, exception details or addresses.
+        pass
+
+
+def single_fields(pairs):
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError("duplicated request field")
+        out[k] = v
+    return out
 
 def run(payload, model, invoke):
     if type(payload) is not dict or set(payload) != {"text"}:
         raise ValueError("invalid fields")
     t = payload["text"]
-    if not isinstance(t, str) or not t.strip() or len(t.encode("utf-16-le")) // 2 > 2000:
+    if not isinstance(t, str) or not t.strip() or len(t.encode("utf-16-le")) // 2 > 2000 or SECRET.search(t):
         raise ValueError("invalid text")
     reply = invoke({"model": model, "input": t, "max_output_tokens": 350, "store": False})
     if type(reply) is not dict or reply.get("status") != "completed":
@@ -92,7 +150,7 @@ def make_handler(key, token, model, expires, invoke=None):
             try:
                 body = self.rfile.read(int(sizes[0]))
                 if len(body)!=int(sizes[0]): return self.answer(400,{})
-                payload=json.loads(body.decode("utf-8"))
+                payload=json.loads(body.decode("utf-8"), object_pairs_hook=single_fields)
                 def bounded(params):
                     if time.time()>=expires: raise PermissionError()
                     if budget[0]<=0: raise OverflowError()
@@ -114,4 +172,4 @@ def make_handler(key, token, model, expires, invoke=None):
 
 if __name__ == "__main__":
     h=make_handler(os.environ["OPENAI_API_KEY"],os.environ["MA_GATEWAY_TOKEN"],os.environ["MA_MODEL"],int(os.environ["MA_GATEWAY_EXPIRES"]))
-    ThreadingHTTPServer(("127.0.0.1",8765),h).serve_forever()
+    BoundedLoopbackServer(("127.0.0.1",8765),h).serve_forever()

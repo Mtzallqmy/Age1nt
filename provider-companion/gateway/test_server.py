@@ -1,13 +1,12 @@
 import http.client, json, threading, time, unittest
-from http.server import ThreadingHTTPServer
-from server import make_handler
+from server import BoundedLoopbackServer, make_handler, single_fields
 class GatewayTest(unittest.TestCase):
     def setUp(self):
         self.calls=[]
         def upstream(body):
             self.calls.append(body)
             return {"status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"answer"}]}],"usage":{"input_tokens":3,"output_tokens":2}}
-        self.s=ThreadingHTTPServer(("127.0.0.1",0),make_handler("unused","z"*32,"example",time.time()+15,upstream))
+        self.s=BoundedLoopbackServer(("127.0.0.1",0),make_handler("unused","z"*32,"example",time.time()+15,upstream))
         threading.Thread(target=self.s.serve_forever, daemon=True).start()
     def tearDown(self):
         self.s.shutdown();self.s.server_close()
@@ -25,6 +24,15 @@ class GatewayTest(unittest.TestCase):
         for _ in range(20): self.assertEqual(200,self.post({"text":"x"})[0])
         self.assertEqual(429,self.post({"text":"x"})[0])
         self.assertEqual(20,len(self.calls))
+    def test_sensitive_text_is_not_sent_upstream(self):
+        for sample in ("verification code: 123456", "رمز التحقق: 123456", "رمز التحقق: ١٢٣٤٥٦", "sk-proj-" + "x"*30):
+            self.assertEqual(400,self.post({"text":sample})[0])
+        self.assertFalse(self.calls)
+
+    def test_rejects_duplicate_structured_fields_and_nonlocal_listeners(self):
+        with self.assertRaises(ValueError): single_fields([("text","one"),("text","two")])
+        with self.assertRaises(ValueError): BoundedLoopbackServer(("0.0.0.0",0), None)
+
     def test_denials(self):
         self.assertEqual(401,self.post({"text":"x"},"wrong")[0])
         self.assertEqual(400,self.post({"text":"x","tools":[]})[0])
