@@ -1,3 +1,28 @@
 # MA Agent
 
-Native Android source project. Verified milestones are published on a review branch before merging. No APK is published at this stage.
+MA Agent is a native Android assistant built around a visible plan and explicit approval for each supported action. This first milestone is local and intentionally small: it establishes the execution and approval boundary before adding screen input or external AI providers.
+
+## Stage 1
+
+- Android 10+ (API 29), Kotlin and Jetpack Compose.
+- Type a supported command in Arabic or English, review its proposed action, and approve or stop it from the app.
+- Try `note: Review the plan` / `ملاحظة: راجع الخطة` to save a private encrypted note, `focus: 10` / `تركيز: 10` to start a stoppable timer, or `wifi` / `إعدادات الواي فاي` to open Android’s Wi-Fi settings without changing anything.
+- Room stores event history without command text. Private note storage uses Android Keystore-backed AES-GCM.
+- Supported actions use Android public APIs. The app does not operate other apps in the background, collect credentials, or request Accessibility or screen recording in this milestone.
+- This is a development milestone, not a Play Store or signed production release.
+
+## Build
+
+JDK 21, Android SDK Platform 36, Build Tools 36.0.0. Install the Android SDK and set `ANDROID_HOME` or open the project in Android Studio.
+
+```sh
+./gradlew --no-daemon :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug
+```
+
+GitHub Actions only compiles source, runs unit tests and lint, and uploads reports. Do not assemble or publish an APK until all milestones are complete. See [architecture and safety](docs/architecture.md) and [upstream research](docs/upstream.md).
+
+## Incremental delivery
+
+Work on a `phase/*` branch. Check the diff and automated results before merging to `main`. Run the device checklist before calling any build release-ready. A successful CI build is not proof that an interaction works on a real device.
+
+[خارطة الطريق بالعربية](docs/roadmap-ar.md)

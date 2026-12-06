@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">MA Agent</string>
+    <string name="eyebrow">PRIVATE • ON DEVICE</string>
+    <string name="headline">What would you like to do?</string>
+    <string name="intro">Write a supported command or choose an example. Nothing runs until you review and approve it.</string>
+    <string name="command">Command</string>
+    <string name="example_note">Note</string><string name="sample_note">note: Plan tomorrow</string>
+    <string name="example_focus">Focus</string><string name="sample_focus">focus: 30</string>
+    <string name="example_wifi">Wi-Fi</string><string name="sample_wifi">wifi</string>
+    <string name="preview">Preview plan</string><string name="plan">Review this action</string>
+    <string name="note_summary">Replace your saved private note with: %1$s</string>
+    <string name="focus_summary">Run an on-screen focus timer for %1$d seconds. Leaving the app stops it.</string>
+    <string name="wifi_summary">Open Android Wi-Fi settings. MA Agent cannot read or change networks.</string>
+    <string name="approve">Approve once</string><string name="stop">Stop</string>
+    <string name="remaining">%1$d seconds remaining</string>
+    <string name="invalid">Unknown command. Try “note: …” (1–500 characters), “focus: 10” (1–120 seconds), or “wifi”.</string>
+    <string name="done">Action completed.</string><string name="stopped">Stopped. Approve a new plan to run again.</string>
+    <string name="failed">The action could not be completed. Check that the feature is available.</string>
+    <string name="empty_note">No saved note.</string><string name="erased">Saved note and history erased.</string>
+    <string name="storage">Private workspace</string><string name="show_note">Show saved note</string>
+    <string name="hide_note">Hide note</string><string name="history">Recent activity</string>
+    <string name="no_history">No actions yet. History never includes the text of your commands.</string>
+    <string name="erase">Erase local data</string><string name="confirm_erase">Erase your saved note and activity history? This cannot be undone.</string>
+    <string name="cancel">Cancel</string><string name="approved">Approved</string><string name="completed">Completed</string>
+    <string name="event_stopped">Stopped</string><string name="event_failed">Failed</string>
+    <string name="wifi_label">Wi-Fi settings</string>
+    <string name="approval_expired">This plan expired. Preview it again before approving.</string>
+</resources>

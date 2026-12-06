@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">MA Agent</string>
+    <string name="eyebrow">خاص • على جهازك</string>
+    <string name="headline">ما الذي تود فعله؟</string>
+    <string name="intro">اكتب أمرًا مدعومًا أو اختر مثالًا. لن يُنفذ أي إجراء حتى تراجعه وتوافق عليه.</string>
+    <string name="command">الأمر</string>
+    <string name="example_note">ملاحظة</string><string name="sample_note">ملاحظة: خطة الغد</string>
+    <string name="example_focus">تركيز</string><string name="sample_focus">تركيز: ٣٠</string>
+    <string name="example_wifi">واي فاي</string><string name="sample_wifi">إعدادات الواي فاي</string>
+    <string name="preview">معاينة الخطة</string><string name="plan">راجع هذا الإجراء</string>
+    <string name="note_summary">استبدال ملاحظتك المحفوظة بالنص: %1$s</string>
+    <string name="focus_summary">تشغيل مؤقّت تركيز على الشاشة لمدة %1$d ثانية. مغادرة التطبيق توقف المؤقّت.</string>
+    <string name="wifi_summary">فتح إعدادات الواي فاي في أندرويد. لا يستطيع التطبيق قراءة الشبكات أو تغييرها.</string>
+    <string name="approve">موافقة لمرة واحدة</string><string name="stop">إيقاف</string>
+    <string name="remaining">الوقت المتبقي: %1$d ثانية</string>
+    <string name="invalid">الأمر غير معروف. جرّب «ملاحظة: …» (١ إلى ٥٠٠ حرف)، أو «تركيز: ١٠» (١ إلى ١٢٠ ثانية)، أو «الواي فاي».</string>
+    <string name="done">اكتمل الإجراء.</string><string name="stopped">توقف التنفيذ. تحتاج الخطة الجديدة إلى موافقة جديدة.</string>
+    <string name="failed">تعذر إتمام الإجراء. تحقق من توفر الميزة على جهازك.</string>
+    <string name="empty_note">لا توجد ملاحظة محفوظة.</string><string name="erased">مُسحت الملاحظة وسجل النشاط.</string>
+    <string name="storage">مساحتي الخاصة</string><string name="show_note">عرض الملاحظة المحفوظة</string>
+    <string name="hide_note">إخفاء الملاحظة</string><string name="history">سجل النشاط</string>
+    <string name="no_history">لا توجد إجراءات بعد. لا يُحفَظ نص الأمر في السجل.</string>
+    <string name="erase">مسح البيانات المحلية</string><string name="confirm_erase">مسح الملاحظة وسجل النشاط نهائيًا؟ لا يمكن التراجع عن هذه الخطوة.</string>
+    <string name="cancel">إلغاء</string><string name="approved">تمت الموافقة</string><string name="completed">اكتمل</string>
+    <string name="event_stopped">توقف</string><string name="event_failed">تعذر التنفيذ</string>
+    <string name="wifi_label">إعدادات الواي فاي</string>
+    <string name="approval_expired">انتهت مهلة هذه الخطة. اعرضها من جديد قبل الموافقة.</string>
+</resources>
