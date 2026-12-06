@@ -1,5 +1,7 @@
 # Local handoffs and optional provider
 
+For the later manual result return and Android 8 / ARM64 work, see the [compatibility and bridge checkpoint](oreo-arm64-provider-bridge.md).
+
 This checkpoint extends existing phases. It is not the MCP, OAuth, connector,
 or coordinated multi-agent implementation.
 

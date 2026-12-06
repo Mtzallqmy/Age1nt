@@ -58,6 +58,10 @@ jobs:
         run: |
           ./gradlew --no-daemon releaseDependencyInventory
           python3 scripts/scan_runtime_dependencies.py build/reports/security/runtime-dependencies.json build/reports/security/osv-report.json
+      - name: Check ARM64 native inputs without building an APK
+        run: |
+          ./gradlew --no-daemon releaseNativeInputInventory
+          python3 scripts/check_arm64_inputs.py build/intermediates/source-native/input-aars.json build/reports/security/arm64-native-inputs.json
       - name: Upload verification reports
         if: always()
         uses: actions/upload-artifact@v4

@@ -15,6 +15,7 @@ allowed = {
     "dev.maagent.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
 }
 root = ElementTree.parse(manifest).getroot()
+assert root.find("uses-sdk").get(ns + "minSdkVersion") == "26", "Android 8 main-app base expected"
 permissions = {
     child.attrib.get(ns + "name", "")
     for child in root
@@ -59,6 +60,7 @@ assert {a.get(ns + "name") for a in reminder[0].findall("./intent-filter/action"
 companion_manifest = Path("provider-companion/build/intermediates/merged_manifest/debug/processDebugMainManifest/AndroidManifest.xml")
 companion = ElementTree.parse(companion_manifest).getroot()
 assert companion.get("package") == "dev.maagent.provider"
+assert companion.find("uses-sdk").get(ns + "minSdkVersion") == "26", "Android 8 companion base expected"
 assert {x.get(ns + "name") for x in companion if x.tag.startswith("uses-permission")} == {
     "android.permission.INTERNET",
 }, "Unexpected companion permissions"

@@ -4,7 +4,7 @@ MA Agent is a native Android assistant built around a visible plan and explicit 
 
 ## Stage 1
 
-- Android 10+ (API 29), Kotlin and Jetpack Compose.
+- Source minimum: Android 8+ (API 26), Kotlin and Jetpack Compose. Device verification pending; OCR needs Android 9+, speech recognition Android 12+, and screen previews Android 14+.
 - Type a supported command in Arabic or English, review its proposed action, and approve or stop it from the app.
 - Try `note: Review the plan` / `ملاحظة: راجع الخطة` to save a private encrypted note, `focus: 10` / `تركيز: 10` to start a stoppable timer, or `wifi` / `إعدادات الواي فاي` to open Android’s Wi-Fi settings without changing anything.
 - Room stores event history without command text. Private note storage uses Android Keystore-backed AES-GCM.
@@ -43,6 +43,9 @@ JDK 21, Android SDK Platform 36, Build Tools 36.0.0. Install the Android SDK and
 ```
 
 GitHub Actions only compiles source, runs unit tests and lint, and uploads reports. Do not assemble or publish an APK until all milestones are complete. See [architecture and safety](docs/architecture.md) and [upstream research](docs/upstream.md).
+
+See the [Android 8, ARM64 and provider bridge checkpoint](docs/oreo-arm64-provider-bridge.md)
+for compatibility limits, the separate signed companion, and the remaining beta gates.
 
 ## Guides and release checkpoint
 

@@ -18,10 +18,11 @@ REPORTS = (
     "previous_phases", "build_configuration", "android_instrumentation", "ui_and_e2e",
     "dependency_advisories", "source_and_injection_security", "network_and_privacy",
     "provider_runtime", "mcp_and_connectors", "credential_and_signing_custody", "secure_updates",
+    "arm64_packaging_and_16k_alignment",
 )
 COMMON_CHECKS = (
     "install_launch_and_upgrade", "planning_and_verified_outcomes", "browser_and_cross_app",
-    "voice_arabic_rtl_accessibility", "approval_revoke_stop_and_recovery", "keystore_and_deletion",
+    "arabic_rtl_accessibility", "approval_revoke_stop_and_recovery", "keystore_and_deletion",
 )
 TIERS = {"entry", "mid", "high"}
 
@@ -128,11 +129,11 @@ def verify(data, *, expected_commit, approved_sha256, now=None):
     exact_integer(security["unresolved_high"], 0, 0, "unresolved high issues")
 
     devices = manifest["devices"]
-    require(type(devices) is list and 3 <= len(devices) <= 12,
+    require(type(devices) is list and 4 <= len(devices) <= 12,
             "devices: expected at least one physical device per tier")
     seen, tiers, apis, hashes = set(), set(), set(), set()
     for device in devices:
-        fields(device, ("qa_label", "tier", "android_api", "physical", "checks",
+        fields(device, ("qa_label", "tier", "android_api", "abi", "physical", "checks",
                         "performance", "report_sha256"), "device")
         label, tier = device["qa_label"], device["tier"]
         require(isinstance(label, str) and re.fullmatch(r"qa-[a-z0-9]{2,16}", label),
@@ -141,7 +142,8 @@ def verify(data, *, expected_commit, approved_sha256, now=None):
                 "device: duplicate QA label or invalid performance tier")
         seen.add(label)
         tiers.add(tier)
-        api = exact_integer(device["android_api"], 29, 100, "device API")
+        api = exact_integer(device["android_api"], 26, 100, "device API")
+        require(device["abi"] == "arm64-v8a", "device: ARM64 release ABI evidence required")
         apis.add(api)
         require(device["physical"] is True, "device: physical device evidence required")
         check_hash(device["report_sha256"], "device")
@@ -149,12 +151,16 @@ def verify(data, *, expected_commit, approved_sha256, now=None):
         hashes.add(device["report_sha256"])
 
         checks = device["checks"]
-        fields(checks, COMMON_CHECKS + ("consent_screen_capture",), "device checks")
+        fields(checks, COMMON_CHECKS + ("consent_screen_capture", "image_ocr", "speech_dictation"), "device checks")
         for name in COMMON_CHECKS:
             require(checks[name] == "passed", f"device checks: {name} did not pass")
         capture = "passed" if api >= 34 else "unavailable_verified"
         require(checks["consent_screen_capture"] == capture,
                 "device checks: capture or older-API fail-closed result missing")
+        require(checks["image_ocr"] == ("passed" if api >= 28 else "unavailable_verified"),
+                "device checks: OCR or older-API fail-closed result missing")
+        require(checks["speech_dictation"] == ("passed" if api >= 31 else "unavailable_verified"),
+                "device checks: speech dictation or older-API fail-closed result missing")
 
         perf = device["performance"]
         fields(perf, ("cold_start_samples", "cold_start_p95_ms", "peak_pss_mib",
@@ -169,8 +175,8 @@ def verify(data, *, expected_commit, approved_sha256, now=None):
         exact_integer(perf["anrs"], 0, 0, "device ANRs")
 
     require(tiers == TIERS, "devices: entry, mid, and high hardware tiers required")
-    require({29, 34} <= apis and any(api >= 36 for api in apis),
-            "devices: Android API 29, 34, and 36+ coverage required")
+    require({26, 29, 34} <= apis and any(api >= 36 for api in apis),
+            "devices: Android API 26, 29, 34, and 36+ coverage required")
     return version
 
 

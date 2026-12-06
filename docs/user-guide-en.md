@@ -2,7 +2,7 @@
 
 [الدليل العربي](user-guide-ar.md) · [Architecture](architecture.md) · [Open items](mcp-and-permission-checkpoint.md#backlog-for-the-end-review)
 
-**Current status: source preview, not a stable release.** There is no verified installation package or download link for this checkpoint. GitHub source checks are not a substitute for on-device tests. The compatibility floor in the source is Android 10; some features need newer Android versions and compatible device services.
+**Current status: source preview, not a stable release.** There is no verified installation package or download link for this checkpoint. GitHub source checks are not a substitute for on-device tests. The compatibility floor in the source is Android 8 (API 26), pending device verification. Some features need newer Android releases and compatible device services.
 
 ## Run a local task
 
@@ -22,7 +22,7 @@ The Dashboard also offers focus presets and opt-in reminders. Reminders only not
 
 - The app follows the Android locale and supports Arabic, English, and right-to-left layouts. Use **Appearance** to select the system theme, Light, Dark, or AMOLED. Try `ملاحظة: خطة الغد` or `تركيز: ٣٠` in Arabic.
 - Dictation is optional on Android 12+ and depends on the device having an on-device recognizer for the selected language. Allow microphone access only if you want it. Dictation edits the draft and never approves a step. Read-aloud requires an installed offline voice and speaks app status, not note contents or OCR output.
-- Choose a picture and explicitly request OCR for Latin-script text. Arabic OCR is not supported. Text extracted from images is shown as data, not treated as a command.
+- On Android 9 and later, choose a picture and explicitly request OCR for Latin-script text. On Android 8, use typed or pasted text instead. Arabic OCR is not supported. Text extracted from images is shown as data, not treated as a command.
 - **Screen preview** on Android 14+ uses the Android sharing prompt and a visible notification to capture one frame. It does not capture audio, run OCR, or control the selected app. Prefer sharing one app, not the entire display. Dismiss or stop at any time. Protected screens can appear black, and the local preview expires after 20 seconds or on leaving.
 
 ## Browser, local tools and sharing
@@ -52,3 +52,5 @@ The optional [Provider companion](../provider-companion/README.md) is a separate
 When an official package is available, download it only from the official release channel. Check the release's SHA-256 file hash and compare the APK signing-certificate fingerprint with the published trusted fingerprint using [Android's apksigner](https://developer.android.com/tools/apksigner) (`apksigner verify --print-certs <file.apk>`). An [Android App Bundle](https://developer.android.com/guide/app-bundle/) is for distribution, not a file to install directly on the phone. Do not uninstall an existing app merely to make a mismatched signature install; doing so can erase its stored data.
 
 For source-only maintenance, follow the root [README](../README.md). Report the exact commit, Android version, model, UI action and non-sensitive error text; redact notes, credentials, screenshots and provider tokens. Current device performance, installation, upgrade, and end-to-end behavior have not been established.
+
+The optional provider can return a successful reply to MA Agent only when both apps bear the same signing certificate and you approve the return. It appears as temporary, display-only text, not a task. No notes, prompt history or credentials are passed between apps.

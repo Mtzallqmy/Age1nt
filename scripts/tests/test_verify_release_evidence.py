@@ -39,19 +39,22 @@ def valid_fixture():
         },
         "security": {"unresolved_critical": 0, "unresolved_high": 0},
         "devices": [{
-            "qa_label": f"qa-{tier}",
+            "qa_label": f"qa-{tier}{api}",
             "tier": tier,
             "android_api": api,
+            "abi": "arm64-v8a",
             "physical": True,
             "checks": dict.fromkeys(gate.COMMON_CHECKS, "passed") | {
-                "consent_screen_capture": "passed" if api >= 34 else "unavailable_verified"
+                "consent_screen_capture": "passed" if api >= 34 else "unavailable_verified",
+                "image_ocr": "passed" if api >= 28 else "unavailable_verified",
+                "speech_dictation": "passed" if api >= 31 else "unavailable_verified",
             },
             "performance": {
                 "cold_start_samples": 20, "cold_start_p95_ms": 1600, "peak_pss_mib": 160,
                 "idle_minutes": 60, "battery_drain_mwh_per_hour": 72, "crashes": 0, "anrs": 0,
             },
-            "report_sha256": report(tier),
-        } for tier, api in (("entry", 29), ("mid", 34), ("high", 36))],
+            "report_sha256": report(f"{tier}{api}"),
+        } for tier, api in (("entry", 26), ("entry", 29), ("mid", 34), ("high", 36))],
     }
 
 
@@ -115,10 +118,10 @@ class ReleaseEvidenceTest(unittest.TestCase):
                 gate.verify(raw, expected_commit=COMMIT, approved_sha256=sha(raw), now=NOW)
 
     def test_emulator_and_missing_coverage_do_not_count(self):
-        for key, value in (("physical", False), ("android_api", 30), ("tier", "mid"),
-                           ("report_sha256", report("mid"))):
+        for index, key, value in ((0, "physical", False), (0, "android_api", 30), (2, "tier", "high"),
+                                  (0, "report_sha256", report("mid34"))):
             evidence = valid_fixture()
-            evidence["devices"][0][key] = value
+            evidence["devices"][index][key] = value
             with self.subTest(key=key), self.assertRaises(gate.EvidenceError):
                 self.validate(evidence)
 
@@ -140,12 +143,22 @@ class ReleaseEvidenceTest(unittest.TestCase):
 
     def test_first_capture_api_requires_device_coverage(self):
         evidence = valid_fixture()
-        evidence["devices"][1]["android_api"] = 35
-        with self.assertRaisesRegex(gate.EvidenceError, "Android API 29, 34, and 36"):
+        evidence["devices"][2]["android_api"] = 35
+        with self.assertRaisesRegex(gate.EvidenceError, "Android API 26, 29, 34, and 36"):
+            self.validate(evidence)
+
+    def test_oreo_and_arm64_must_be_independently_verified(self):
+        evidence = valid_fixture()
+        evidence["devices"][0]["android_api"] = 27
+        with self.assertRaisesRegex(gate.EvidenceError, "Android API 26"):
+            self.validate(evidence)
+        evidence = valid_fixture()
+        evidence["devices"][0]["abi"] = "x86_64"
+        with self.assertRaisesRegex(gate.EvidenceError, "ARM64"):
             self.validate(evidence)
 
     def test_real_device_checks_are_not_inferred_from_api_support(self):
-        for index, result in ((0, "passed"), (1, "unavailable_verified")):
+        for index, result in ((0, "passed"), (2, "unavailable_verified")):
             evidence = valid_fixture()
             evidence["devices"][index]["checks"]["consent_screen_capture"] = result
             with self.subTest(index=index), self.assertRaisesRegex(gate.EvidenceError, "capture"):

@@ -53,3 +53,22 @@ tasks.register("releaseDependencyInventory") {
         logger.lifecycle("Wrote release runtime dependency inventory: ${output.relativeTo(rootDir)}")
     }
 }
+
+// Resolve the dependency AARs once for the source-only ARM64 audit. The local index
+// contains runner paths and is not published; the audit report contains coordinates only.
+tasks.register("releaseNativeInputInventory") {
+    val index = layout.buildDirectory.file("intermediates/source-native/input-aars.json")
+    outputs.file(index)
+    outputs.upToDateWhen { false }
+    doLast {
+        val modules = listOf(":app", ":provider-companion").associateWith { name ->
+            project(name).configurations.getByName("releaseRuntimeClasspath")
+                .resolvedConfiguration.resolvedArtifacts.filter { it.extension == "aar" }
+                .sortedBy { it.moduleVersion.id.toString() }
+                .map { mapOf("coordinate" to it.moduleVersion.id.toString(), "path" to it.file.absolutePath) }
+        }
+        val out = index.get().asFile
+        out.parentFile.mkdirs()
+        out.writeText(groovy.json.JsonOutput.toJson(modules))
+    }
+}
