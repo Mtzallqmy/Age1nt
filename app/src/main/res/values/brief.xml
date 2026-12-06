@@ -9,4 +9,7 @@
     <string name="brief_clear">Clear text</string>
     <string name="brief_result">Extracted sentences</string>
     <string name="brief_empty">No suitable sentences. Try a few complete sentences.</string>
+    <string name="brief_choose_file">Choose local text file</string>
+    <string name="brief_importing">Reading selected file…</string>
+    <string name="brief_import_error">Use a non-empty UTF-8 plain text file of at most 6,000 characters.</string>
 </resources>

@@ -10,8 +10,9 @@
     <string name="ui_verifying">Checking the result</string>
     <string name="ui_verified_step">%1$d. %2$s (verified)</string><string name="ui_plan_step">%1$d. %2$s</string>
     <string name="ui_session">This session</string>
-    <string name="ui_clear_session">Clear conversation</string>
+    <string name="ui_clear_session">Clear this session</string>
     <string name="ui_review_ready">Review the plan before running any step.</string>
     <string name="ui_browser">Browser</string>
     <string name="ui_image_preview">Preview of the selected image, not a live screen</string>
+    <string name="ui_capture_tab">Screen preview</string>
 </resources>

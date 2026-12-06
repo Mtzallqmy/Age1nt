@@ -1,5 +1,8 @@
 # Interaction and browser automation checkpoint
 
+For later changes to local history, screen previews, text import, and opt-in reminder
+restoration, see the [prerequisite hardening checkpoint](prerequisite-hardening.md).
+
 Built on the bilingual Compose workspace and local approval engine. No Android
 installation package is built at this checkpoint.
 

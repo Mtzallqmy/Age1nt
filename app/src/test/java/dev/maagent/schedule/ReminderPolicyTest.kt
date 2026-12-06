@@ -5,6 +5,14 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ReminderPolicyTest {
+    @Test fun recoveryRearmsOnlyAFutureNotice() {
+        val earliest = 10_000L
+        assertEquals(earliest, ReminderPolicy.recoveryTime(earliest, 5_000L, ReminderRepeat.Once))
+        assertNull(ReminderPolicy.recoveryTime(earliest, 15_000L, ReminderRepeat.Once))
+        assertEquals(earliest + ReminderRepeat.Daily.millis,
+            ReminderPolicy.recoveryTime(earliest, 15_000L, ReminderRepeat.Daily))
+    }
+
     @Test
     fun delaysUseBoundedPositiveChoices() {
         val now = 2_000L

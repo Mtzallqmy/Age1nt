@@ -16,11 +16,11 @@
     <string name="invalid">Unknown command. Try “note: …” (1–500 characters), “focus: 10” (1–120 seconds), or “wifi”.</string>
     <string name="done">Action completed.</string><string name="stopped">Remaining steps stopped. Completed actions are not undone.</string>
     <string name="failed">The action could not be completed. Check that the feature is available.</string>
-    <string name="empty_note">No saved note.</string><string name="erased">Saved note and history erased.</string>
+    <string name="empty_note">No saved note.</string><string name="erased">Your saved note, activity log, and saved conversations were erased.</string>
     <string name="storage">Private workspace</string><string name="show_note">Show saved note</string>
     <string name="hide_note">Hide note</string><string name="history">Recent activity</string>
     <string name="no_history">No actions yet. History never includes the text of your commands.</string>
-    <string name="erase">Erase local data</string><string name="confirm_erase">Erase your saved note and activity history? This cannot be undone.</string>
+    <string name="erase">Erase local data</string><string name="confirm_erase">Permanently erase your saved note, activity log, and manually saved conversations?</string>
     <string name="cancel">Cancel</string><string name="approved">Approved</string><string name="completed">Completed</string>
     <string name="event_stopped">Stopped</string><string name="event_failed">Failed</string>
     <string name="wifi_label">Wi-Fi settings</string>

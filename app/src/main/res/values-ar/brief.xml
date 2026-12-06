@@ -9,4 +9,7 @@
     <string name="brief_clear">امسح النص</string>
     <string name="brief_result">الجمل المستخرجة</string>
     <string name="brief_empty">لم أجد جملًا مناسبة. جرّب لصق عدة جمل كاملة.</string>
+    <string name="brief_choose_file">اختيار ملف نصي محلي</string>
+    <string name="brief_importing">جارٍ قراءة الملف المحدد…</string>
+    <string name="brief_import_error">استخدم ملفًا نصيًا غير فارغ بترميز UTF-8 لا يتجاوز ٦٬٠٠٠ حرف.</string>
 </resources>

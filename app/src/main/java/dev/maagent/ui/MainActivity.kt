@@ -36,6 +36,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.maagent.R
 import dev.maagent.automation.AutomationPanel
 import dev.maagent.brief.TextBriefPanel
+import dev.maagent.capture.CapturePanel
+import dev.maagent.history.ArchivedHistoryPanel
+import dev.maagent.history.SaveArchivedTurn
 import dev.maagent.schedule.ReminderPanel
 import dev.maagent.ui.browser.AgentBrowser
 import dev.maagent.domain.Kind
@@ -88,7 +91,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() { model.background(); super.onStop() }
 }
 
-private enum class AgentSection { Workspace, Browser, Dashboard }
+private enum class AgentSection { Workspace, Browser, Capture, Dashboard }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -122,11 +125,12 @@ private fun AgentScreen(vm: AgentViewModel, mode: AgentThemeMode, onTheme: (Agen
                         val title = when (destination) {
                             AgentSection.Workspace -> R.string.ui_chat
                             AgentSection.Browser -> R.string.ui_browser
+                            AgentSection.Capture -> R.string.ui_capture_tab
                             AgentSection.Dashboard -> R.string.ui_dashboard
                         }
                         FilterChip(section == destination, { select(destination) },
                             { Text(stringResource(title)) },
-                            enabled = destination != AgentSection.Browser || !active)
+                            enabled = !active || destination == AgentSection.Workspace || destination == AgentSection.Dashboard)
                     }
                 }
             }
@@ -159,9 +163,11 @@ private fun AgentScreen(vm: AgentViewModel, mode: AgentThemeMode, onTheme: (Agen
                                 }
                             })
                         },
-                        reminderContent = { ReminderPanel(enabled = !active) })
+                        reminderContent = { ReminderPanel(enabled = !active) },
+                        historyContent = { ArchivedHistoryPanel(enabled = !active) })
                 }
                 AgentSection.Workspace -> AgentConversation(vm, s, active, { review = pending?.id }, column)
+                AgentSection.Capture -> CapturePanel(enabled = !active, modifier = column)
                 AgentSection.Browser -> BrowserWorkspace(onClose = { select(AgentSection.Workspace) }, modifier = column)
             }
         }
@@ -240,6 +246,7 @@ private fun AgentConversation(vm: AgentViewModel, state: UiState, active: Boolea
                     }
                     val reply = statusResource(turn.outcome)?.let { stringResource(it) } ?: stringResource(R.string.ui_review_ready)
                     AgentMarkdown(reply, Modifier.fillMaxWidth().padding(horizontal = 8.dp))
+                    SaveArchivedTurn(turn, enabled = !active)
                 }
                 TextButton(vm::clearConversation) { Text(stringResource(R.string.ui_clear_session)) }
             }

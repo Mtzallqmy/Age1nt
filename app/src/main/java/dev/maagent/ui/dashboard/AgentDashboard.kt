@@ -26,6 +26,7 @@ fun AgentDashboard(
     modifier: Modifier = Modifier,
     templateContent: @Composable () -> Unit = {},
     reminderContent: @Composable () -> Unit = {},
+    historyContent: @Composable () -> Unit = {},
 ) {
     var settingsUnavailable by remember { mutableStateOf(false) }
     val finished = remember(events) { events.count { it.outcome == Outcome.DONE.name } }
@@ -72,6 +73,7 @@ fun AgentDashboard(
         }
         item("template", content = { templateContent() })
         item("reminders", content = { reminderContent() })
+        item("archive", content = { historyContent() })
         item("history") {
             DashboardTitle(R.string.history)
             Text(stringResource(if (events.isEmpty()) R.string.no_history else R.string.dashboard_log_limit),

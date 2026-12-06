@@ -10,8 +10,9 @@
     <string name="ui_verifying">جارٍ التحقق من النتيجة</string>
     <string name="ui_verified_step">%1$d. %2$s (تم التحقق)</string><string name="ui_plan_step">%1$d. %2$s</string>
     <string name="ui_session">هذه الجلسة</string>
-    <string name="ui_clear_session">مسح المحادثة</string>
+    <string name="ui_clear_session">مسح هذه الجلسة</string>
     <string name="ui_review_ready">راجع الخطة قبل تنفيذ أي خطوة.</string>
     <string name="ui_browser">المتصفح</string>
     <string name="ui_image_preview">معاينة الصورة المحددة وليست بثًا مباشرًا للشاشة</string>
+    <string name="ui_capture_tab">معاينة الشاشة</string>
 </resources>

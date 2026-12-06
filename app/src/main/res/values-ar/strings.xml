@@ -16,11 +16,11 @@
     <string name="invalid">الأمر غير معروف. جرّب «ملاحظة: …» (١ إلى ٥٠٠ حرف)، أو «تركيز: ١٠» (١ إلى ١٢٠ ثانية)، أو «الواي فاي».</string>
     <string name="done">اكتمل الإجراء.</string><string name="stopped">توقفت الخطوات المتبقية. لا يُلغي الإيقاف ما نُفّذ بالفعل.</string>
     <string name="failed">تعذر إتمام الإجراء. تحقق من توفر الميزة على جهازك.</string>
-    <string name="empty_note">لا توجد ملاحظة محفوظة.</string><string name="erased">مُسحت الملاحظة وسجل النشاط.</string>
+    <string name="empty_note">لا توجد ملاحظة محفوظة.</string><string name="erased">مُسحت الملاحظة وسجل النشاط والمحادثات المحفوظة.</string>
     <string name="storage">مساحتي الخاصة</string><string name="show_note">عرض الملاحظة المحفوظة</string>
     <string name="hide_note">إخفاء الملاحظة</string><string name="history">سجل النشاط</string>
     <string name="no_history">لا توجد إجراءات بعد. لا يُحفَظ نص الأمر في السجل.</string>
-    <string name="erase">مسح البيانات المحلية</string><string name="confirm_erase">مسح الملاحظة وسجل النشاط نهائيًا؟ لا يمكن التراجع عن هذه الخطوة.</string>
+    <string name="erase">مسح البيانات المحلية</string><string name="confirm_erase">هل تريد حذف الملاحظة وسجل النشاط والمحادثات التي حفظتها يدويًا نهائيًا؟</string>
     <string name="cancel">إلغاء</string><string name="approved">تمت الموافقة</string><string name="completed">اكتمل</string>
     <string name="event_stopped">توقف</string><string name="event_failed">تعذر التنفيذ</string>
     <string name="wifi_label">إعدادات الواي فاي</string>

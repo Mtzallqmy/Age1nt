@@ -40,6 +40,7 @@ fun ReminderPanel(modifier: Modifier = Modifier, enabled: Boolean = true) {
     var notifications by remember { mutableStateOf(false) }
     var delay by remember { mutableStateOf(ReminderDelay.FifteenMinutes) }
     var repeat by remember { mutableStateOf(ReminderRepeat.Once) }
+    var restoreAfterBoot by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Int?>(null) }
 
     suspend fun refresh(recover: Boolean) {
@@ -56,9 +57,10 @@ fun ReminderPanel(modifier: Modifier = Modifier, enabled: Boolean = true) {
         if (!canEdit) { working = false; return }
         val selectedDelay = delay
         val selectedRepeat = repeat
+        val restore = restoreAfterBoot
         scope.launch {
             try {
-                val success = withContext(Dispatchers.IO) { ReminderScheduler.schedule(context, selectedDelay, selectedRepeat) }
+                val success = withContext(Dispatchers.IO) { ReminderScheduler.schedule(context, selectedDelay, selectedRepeat, restore) }
                 refresh(recover = false)
                 error = when {
                     success -> null
@@ -109,6 +111,8 @@ fun ReminderPanel(modifier: Modifier = Modifier, enabled: Boolean = true) {
                 dateFormat.format(Date(scheduled.earliestMillis))
             }), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(repeatLabel(scheduled.repeat)), style = MaterialTheme.typography.bodySmall)
+            if (scheduled.restoreAfterBoot) Text(stringResource(R.string.reminder_restore),
+                style = MaterialTheme.typography.bodySmall)
             if (!notifications) Text(stringResource(R.string.reminder_permission_denied), color = MaterialTheme.colorScheme.error)
             OutlinedButton(enabled = enabled && !working, onClick = {
                 working = true
@@ -129,6 +133,8 @@ fun ReminderPanel(modifier: Modifier = Modifier, enabled: Boolean = true) {
                 enabled && !working) { delay = it }
             ChoiceMenu(R.string.reminder_repeat, ReminderRepeat.entries, repeat, ::repeatLabel,
                 enabled && !working) { repeat = it }
+            FilterChip(selected = restoreAfterBoot, onClick = { restoreAfterBoot = !restoreAfterBoot },
+                label = { Text(stringResource(R.string.reminder_restore)) }, enabled = enabled && !working)
             Button(enabled = enabled && !working, onClick = {
                 working = true
                 error = null

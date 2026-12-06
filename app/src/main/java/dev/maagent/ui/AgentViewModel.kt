@@ -11,6 +11,7 @@ import dev.maagent.domain.engine.EngineState
 import dev.maagent.domain.engine.Evidence
 import dev.maagent.domain.engine.TaskEngine
 import dev.maagent.observation.InspectedImage
+import dev.maagent.history.ConversationVault
 import dev.maagent.observation.ScreenOcr
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -277,7 +278,17 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         inspection?.cancel()
         mutable.update { it.copy(busy = true, revealed = null) }
         viewModelScope.launch {
-            val status = try { finalizeAction { store.clear() }; clearConversation(); Status.ERASED } catch (_: Exception) { Status.FAILED }
+            val status = try {
+                finalizeAction {
+                    val archive = runCatching { ConversationVault(getApplication<Application>()).erase() }
+                    store.clear()
+                    archive.getOrThrow()
+                }
+                clearConversation()
+                Status.ERASED
+            } catch (_: Exception) {
+                Status.FAILED
+            }
             mutable.value = UiState(status = status)
         }
     }

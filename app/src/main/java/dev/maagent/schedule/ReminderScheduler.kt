@@ -28,6 +28,7 @@ internal object ReminderScheduler {
     private const val KEY_ID = "id"
     private const val KEY_TIME = "earliest"
     private const val KEY_REPEAT = "repeat"
+    private const val KEY_RESTORE = "restore_after_boot"
     private const val ACTION = "dev.maagent.schedule.REMINDER"
     private const val CHANNEL = "workspace-reminder"
     private const val NOTICE = 42
@@ -41,7 +42,7 @@ internal object ReminderScheduler {
         val id = prefs.getString(KEY_ID, null) ?: return null
         val time = prefs.getLong(KEY_TIME, -1L)
         val repeat = ReminderRepeat.entries.find { it.name == prefs.getString(KEY_REPEAT, null) }
-        return if (time > 0L && repeat != null) ReminderSlot(id, time, repeat) else null
+        return if (time > 0L && repeat != null) ReminderSlot(id, time, repeat, prefs.getBoolean(KEY_RESTORE, false)) else null
     }
 
     private fun save(prefs: SharedPreferences, slot: ReminderSlot?) = prefs.edit().apply {
@@ -50,6 +51,7 @@ internal object ReminderScheduler {
             putString(KEY_ID, slot.id)
             putLong(KEY_TIME, slot.earliestMillis)
             putString(KEY_REPEAT, slot.repeat.name)
+            putBoolean(KEY_RESTORE, slot.restoreAfterBoot)
         }
     }.commit()
 
@@ -69,12 +71,12 @@ internal object ReminderScheduler {
 
     @Synchronized
     @WorkerThread
-    fun schedule(context: Context, delay: ReminderDelay, repeat: ReminderRepeat): Boolean {
+    fun schedule(context: Context, delay: ReminderDelay, repeat: ReminderRepeat, restoreAfterBoot: Boolean): Boolean {
         if (!notificationsAvailable(context)) return false
         val prefs = store(context)
         if (active(prefs) != null) return false
         val slot = ReminderSlot(UUID.randomUUID().toString(),
-            ReminderPolicy.firstTime(System.currentTimeMillis(), delay), repeat)
+            ReminderPolicy.firstTime(System.currentTimeMillis(), delay), repeat, restoreAfterBoot)
         if (!save(prefs, slot)) return false
         if (!arm(context, slot)) {
             save(prefs, null)
@@ -94,18 +96,17 @@ internal object ReminderScheduler {
         return true
     }
 
-    /** Called when the reminder panel enters the foreground. No implicit boot receiver. */
+    /** Restore future alarms only; system boot restoration is a separate explicit opt-in. */
     @Synchronized
     @WorkerThread
-    fun refresh(context: Context): ReminderSlot? {
+    fun refresh(context: Context, fromBoot: Boolean = false): ReminderSlot? {
         val prefs = store(context)
         val slot = active(prefs) ?: return null
+        if (fromBoot && !slot.restoreAfterBoot) return null
         if (pending(context, slot, PendingIntent.FLAG_NO_CREATE) != null) return slot
         val now = System.currentTimeMillis()
-        val future = if (slot.earliestMillis > now) slot else {
-            val next = ReminderPolicy.nextTime(slot.earliestMillis, now, slot.repeat)
-            next?.let { ReminderSlot(UUID.randomUUID().toString(), it, slot.repeat) }
-        }
+        val time = ReminderPolicy.recoveryTime(slot.earliestMillis, now, slot.repeat)
+        val future = time?.let { slot.copy(id = UUID.randomUUID().toString(), earliestMillis = it) }
         if (future != null && notificationsAvailable(context) && save(prefs, future) && arm(context, future)) {
             return future
         }
@@ -128,7 +129,7 @@ internal object ReminderScheduler {
         }
         val allowed = notificationsAvailable(context)
         val next = if (allowed) ReminderPolicy.nextTime(slot.earliestMillis, now, slot.repeat) else null
-        val successor = next?.let { ReminderSlot(UUID.randomUUID().toString(), it, slot.repeat) }
+        val successor = next?.let { slot.copy(id = UUID.randomUUID().toString(), earliestMillis = it) }
         if (!save(prefs, successor)) {
             revoke(context, slot)
             return
@@ -204,7 +205,9 @@ class ReminderReceiver : BroadcastReceiver() {
         val pending = goAsync()
         worker.execute {
             try {
-                ReminderScheduler.receive(context.applicationContext, intent)
+                val app = context.applicationContext
+                if (intent.action == Intent.ACTION_BOOT_COMPLETED) ReminderScheduler.refresh(app, fromBoot = true)
+                else ReminderScheduler.receive(app, intent)
             } finally {
                 pending.finish()
             }

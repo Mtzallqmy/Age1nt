@@ -9,12 +9,18 @@ internal enum class ReminderRepeat(val millis: Long) {
     Once(0L), Daily(24 * 60 * 60_000L), Weekly(7 * 24 * 60 * 60_000L),
 }
 
-internal data class ReminderSlot(val id: String, val earliestMillis: Long, val repeat: ReminderRepeat)
+internal data class ReminderSlot(
+    val id: String, val earliestMillis: Long, val repeat: ReminderRepeat, val restoreAfterBoot: Boolean = false,
+)
 
 internal object ReminderPolicy {
     const val FLEX_MILLIS = 10 * 60_000L
 
     fun firstTime(now: Long, delay: ReminderDelay): Long = Math.addExact(now, delay.millis)
+
+    /** Restoring never fires an overdue notification or creates a catch-up run. */
+    fun recoveryTime(earliest: Long, now: Long, repeat: ReminderRepeat): Long? =
+        if (earliest > now && now >= 0L) earliest else nextTime(earliest, now, repeat)
 
     /** Preserve the requested cadence, coalesce missed runs, and never catch up in a burst. */
     fun nextTime(earliest: Long, now: Long, repeat: ReminderRepeat): Long? {

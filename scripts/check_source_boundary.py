@@ -9,6 +9,9 @@ ns = "{http://schemas.android.com/apk/res/android}"
 allowed = {
     "android.permission.RECORD_AUDIO",
     "android.permission.POST_NOTIFICATIONS",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
     "dev.maagent.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
 }
 root = ElementTree.parse(manifest).getroot()
@@ -20,7 +23,13 @@ permissions = {
 unexpected = permissions - allowed
 if unexpected:
     sys.exit(f"Unexpected app permissions: {sorted(unexpected)}")
-assert "android.permission.POST_NOTIFICATIONS" in permissions
+required = {
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+}
+assert required <= permissions, "Missing user-visible reminder or projection permissions"
 app = root.find("application")
 assert app is not None
 for name, expected in (("allowBackup", "false"), ("usesCleartextTraffic", "false")):
@@ -31,10 +40,22 @@ known_services = {
     "com.google.android.datatransport.runtime.backends.TransportBackendDiscovery",
     "com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService",
 }
+captures = []
 for service in app.findall("service"):
-    assert service.get(ns + "name") in known_services and service.get(ns + "exported") == "false", "Unexpected background service"
-reminder = [a for a in app.findall("receiver") if a.get(ns + "name", "").endswith(".schedule.ReminderReceiver")]
+    name = service.get(ns + "name", "")
+    assert service.get(ns + "exported") == "false", "Unexpected exported service"
+    if name == "dev.maagent.capture.FrameCaptureService":
+        assert service.get(ns + "foregroundServiceType") == "mediaProjection"
+        assert service.get(ns + "stopWithTask") == "true"
+        captures.append(service)
+    else:
+        assert name in known_services, "Unexpected background service"
+assert len(captures) == 1, "Expected one private consent-only capture service"
+reminder = [a for a in app.findall("receiver") if a.get(ns + "name") == "dev.maagent.schedule.ReminderReceiver"]
 assert len(reminder) == 1 and reminder[0].get(ns + "exported") == "false", "Reminder receiver must be private"
+assert {a.get(ns + "name") for a in reminder[0].findall("./intent-filter/action")} == {
+    "android.intent.action.BOOT_COMPLETED",
+}, "Unexpected restoration broadcast"
 if "--fresh-ci" in sys.argv and any(
     path.is_file() and path.suffix in {".apk", ".aab"}
     for path in Path("app/build").rglob("*")
