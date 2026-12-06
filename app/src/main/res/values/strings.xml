@@ -26,7 +26,7 @@
     <string name="wifi_label">Wi-Fi settings</string>
     <string name="approval_expired">This plan expired. Preview it again before approving.</string>
     <string name="ocr_title">Read a screenshot</string>
-    <string name="ocr_description">Choose an image. Latin-script text is read on this device, shown as data only, and not saved or executed. Arabic recognition is not supported.</string>
+    <string name="ocr_description">On Android 9 or later, choose an image to read Latin-script text on this device. The text is not saved or executed. Arabic recognition is not supported.</string>
     <string name="ocr_choose">Choose image</string>
     <string name="ocr_error">Could not read this image.</string>
     <string name="ocr_empty">No supported text was detected.</string>

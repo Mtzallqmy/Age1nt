@@ -6,6 +6,8 @@ import android.graphics.Bitmap
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.Build
+import androidx.annotation.RequiresApi
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -41,13 +43,16 @@ class ScreenOcr(context: Context) {
     private val resolver = context.applicationContext.contentResolver
 
     suspend fun recognize(uri: Uri): InspectedImage {
+        // No legacy BitmapFactory fallback: it cannot provide the same rejection of
+        // animated and partially decoded images. Do not even open the URI on Oreo.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) throw OcrException(OcrFailure.UNSUPPORTED_SOURCE)
         if (uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority.isNullOrBlank()) {
             throw OcrException(OcrFailure.UNSUPPORTED_SOURCE)
         }
         return recognitionLock.withLock {
             withContext(Dispatchers.IO) {
                 val bitmap = try {
-                    decode(readImage(uri))
+                    StrictDecoder28.decode(readImage(uri))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: IOException) {
@@ -96,16 +101,20 @@ class ScreenOcr(context: Context) {
         return bytes.toByteArray()
     }
 
-    private fun decode(encoded: ByteArray): Bitmap {
-        val source = ImageDecoder.createSource(ByteBuffer.wrap(encoded))
-        return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-            if (info.isAnimated || info.mimeType !in SUPPORTED_MIME_TYPES) throw IOException()
-            val (width, height) = OcrPolicy.targetSize(info.size.width, info.size.height)
-                ?: throw IOException()
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
-            decoder.setTargetSize(width, height)
-            decoder.setOnPartialImageListener { false }
+    // Keep all references to the newer framework decoder behind the API boundary.
+    @RequiresApi(Build.VERSION_CODES.P)
+    private object StrictDecoder28 {
+        fun decode(encoded: ByteArray): Bitmap {
+            val source = ImageDecoder.createSource(ByteBuffer.wrap(encoded))
+            return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                if (info.isAnimated || info.mimeType !in SUPPORTED_MIME_TYPES) throw IOException()
+                val (width, height) = OcrPolicy.targetSize(info.size.width, info.size.height)
+                    ?: throw IOException()
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
+                decoder.setTargetSize(width, height)
+                decoder.setOnPartialImageListener { false }
+            }
         }
     }
 

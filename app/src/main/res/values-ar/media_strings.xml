@@ -1,8 +1,9 @@
 <resources>
     <string name="media_attachment_title">المرفقات</string>
-    <string name="media_attachment_privacy">تظل أسماء الملفات وأحجامها في هذه الشاشة. يمكنك فحص الصور على جهازك، ولا تُرسل المرفقات إلى الوكيل.</string>
+    <string name="media_attachment_privacy">تظل أسماء الملفات وأحجامها في هذه الشاشة. يمكنك فحص الصور المختارة على جهازك بدءًا من أندرويد 9، ولا تُرسل المرفقات إلى الوكيل.</string>
     <string name="media_choose_file">اختيار مستند أو ملف</string>
     <string name="media_choose_image">اختيار صورة</string>
+    <string name="media_ocr_needs_pie">تتطلب قراءة النص من الصور أندرويد 9 أو أحدث. على أندرويد 8 يمكنك كتابة النص أو لصقه بدلًا من ذلك.</string>
     <string name="media_inspect_image">قراءة النص في الصورة على الجهاز</string>
     <string name="media_remove_attachment">إزالة المرفق</string>
     <string name="media_attachment_error">تعذّر فتح هذا المرفق.</string>

@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.CancellationSignal
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -135,7 +136,9 @@ fun AgentAttachments(enabled: Boolean, onImageChosen: (Uri) -> Unit, onImageClea
             selected.size?.let { size ->
                 Text(android.text.format.Formatter.formatFileSize(context, size), style = MaterialTheme.typography.labelMedium)
             }
-            if (selected.chosen.image) {
+            if (selected.chosen.image && Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+                Text(stringResource(R.string.media_ocr_needs_pie), style = MaterialTheme.typography.bodySmall)
+            } else if (selected.chosen.image) {
                 TextButton(onClick = { onImageChosen(selected.chosen.uri) }, enabled = enabled) {
                     Text(stringResource(R.string.media_inspect_image))
                 }

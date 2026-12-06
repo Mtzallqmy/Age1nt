@@ -8,7 +8,7 @@ android {
     compileSdk = 36
     defaultConfig {
         applicationId = "dev.maagent"
-        minSdk = 29
+        minSdk = 26
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
@@ -17,6 +17,7 @@ android {
     buildFeatures { compose = true }
     buildTypes {
         release {
+            ndk { abiFilters += "arm64-v8a" } // Keep emulator ABIs in debug only.
             // No debug signing fallback or embedded signing material.
             isMinifyEnabled = true
             isShrinkResources = true

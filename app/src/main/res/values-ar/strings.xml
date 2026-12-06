@@ -26,7 +26,7 @@
     <string name="wifi_label">إعدادات الواي فاي</string>
     <string name="approval_expired">انتهت مهلة هذه الخطة. اعرضها من جديد قبل الموافقة.</string>
     <string name="ocr_title">قراءة لقطة شاشة</string>
-    <string name="ocr_description">اختر صورة. تُقرأ الحروف اللاتينية على الجهاز ويُعرض النص للقراءة فقط، دون حفظه أو تنفيذه. قراءة الحروف العربية غير مدعومة.</string>
+    <string name="ocr_description">على أندرويد 9 أو أحدث، اختر صورة لقراءة الحروف اللاتينية على جهازك. يُعرض النص دون حفظه أو تنفيذه. قراءة الحروف العربية غير مدعومة.</string>
     <string name="ocr_choose">اختر صورة</string>
     <string name="ocr_error">تعذّرت قراءة الصورة.</string>
     <string name="ocr_empty">لم يُعثر على نص مدعوم.</string>
