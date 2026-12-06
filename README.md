@@ -28,6 +28,9 @@ for device requirements and features not yet implemented.
 The [browser and automation checkpoint](docs/browser-automation-milestone.md) documents manual
 browser handoff, local text briefs, reusable focus presets, and opt-in reminders.
 
+Local HTML extraction, user-controlled text handoff, and isolated provider setup are documented in the
+[local handoff and provider checkpoint](docs/local-handoffs-and-provider.md).
+
 ## Build
 
 JDK 21, Android SDK Platform 36, Build Tools 36.0.0. Install the Android SDK and set `ANDROID_HOME` or open the project in Android Studio.

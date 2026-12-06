@@ -1,0 +1,15 @@
+<resources>
+    <string name="handoff_title">نقل نص إلى تطبيق آخر</string>
+    <string name="handoff_note">تنتقل إلى شاشة اختيار التطبيق في أندرويد فقط الكتابة التي تدخلها هنا. لا تُرفق الملاحظة أو الشاشة أو محتوى المتصفح أو المحادثة. لا تدخل معلومات خاصة ما لم تقصد مشاركتها.</string>
+    <string name="handoff_text">النص المراد مشاركته</string>
+    <string name="handoff_review">مراجعة النص قبل المشاركة</string>
+    <string name="handoff_confirm">أكّد هذا النص كما يظهر، ثم اختر التطبيق المستلم في أندرويد. قرار الإرسال داخل التطبيق الآخر يبقى بيدك.</string>
+    <string name="handoff_chooser">اختيار التطبيق المستلم</string>
+    <string name="handoff_invalid">استخدم نصًا غير فارغ لا يتجاوز ٢٠٠٠ حرف ومن دون محارف تحكم مخفية.</string>
+    <string name="handoff_handled">فُتحت شاشة المشاركة في أندرويد، ولم يُؤكَّد إرسال شيء.</string>
+    <string name="handoff_error">تعذّر فتح شاشة الاختيار في أندرويد.</string>
+    <string name="provider_launch_title">تطبيق اتصال منفصل</string>
+    <string name="provider_launch_note">يفتح تطبيق الاتصال الاختياري منفصلًا. لا يُنقل إليه نص الملاحظات أو الشاشة أو المحادثة أو بيانات الدخول. يبقى MA Agent دون اتصال مباشر.</string>
+    <string name="provider_launch">فتح تطبيق الاتصال</string>
+    <string name="provider_unavailable">تطبيق الاتصال الاختياري المطابق لتوقيع التطبيق غير متاح على هذا الجهاز.</string>
+</resources>

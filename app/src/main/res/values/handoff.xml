@@ -1,0 +1,15 @@
+<resources>
+    <string name="handoff_title">App handoff</string>
+    <string name="handoff_note">Only the text entered here is sent to Android’s chooser. The note, screen, browser and conversation are never attached. Do not enter private information unless you intend to share it.</string>
+    <string name="handoff_text">Text to share</string>
+    <string name="handoff_review">Review text handoff</string>
+    <string name="handoff_confirm">Confirm this exact text, then choose the receiving app in Android. You remain responsible for any send action there.</string>
+    <string name="handoff_chooser">Choose a receiving app</string>
+    <string name="handoff_invalid">Use non-empty text of at most 2,000 characters without hidden control characters.</string>
+    <string name="handoff_handled">Handed off to Android; nothing is confirmed sent.</string>
+    <string name="handoff_error">Android could not open the chooser.</string>
+    <string name="provider_launch_title">Separate network companion</string>
+    <string name="provider_launch_note">The optional companion opens separately. No notes, screen content, conversations, or credentials are transferred. MA Agent stays offline.</string>
+    <string name="provider_launch">Open provider companion</string>
+    <string name="provider_unavailable">The same-signed optional companion is not available on this device.</string>
+</resources>

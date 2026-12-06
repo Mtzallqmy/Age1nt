@@ -27,6 +27,7 @@ fun AgentDashboard(
     templateContent: @Composable () -> Unit = {},
     reminderContent: @Composable () -> Unit = {},
     historyContent: @Composable () -> Unit = {},
+    handoffContent: @Composable () -> Unit = {},
 ) {
     var settingsUnavailable by remember { mutableStateOf(false) }
     val finished = remember(events) { events.count { it.outcome == Outcome.DONE.name } }
@@ -73,6 +74,7 @@ fun AgentDashboard(
         }
         item("template", content = { templateContent() })
         item("reminders", content = { reminderContent() })
+        item("handoff", content = { handoffContent() })
         item("archive", content = { historyContent() })
         item("history") {
             DashboardTitle(R.string.history)
