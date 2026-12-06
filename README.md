@@ -31,6 +31,9 @@ browser handoff, local text briefs, reusable focus presets, and opt-in reminders
 Local HTML extraction, user-controlled text handoff, and isolated provider setup are documented in the
 [local handoff and provider checkpoint](docs/local-handoffs-and-provider.md).
 
+The [MCP and permission checkpoint](docs/mcp-and-permission-checkpoint.md) documents the
+local protocol adapter, capability approvals, activity export, and end-review backlog.
+
 ## Build
 
 JDK 21, Android SDK Platform 36, Build Tools 36.0.0. Install the Android SDK and set `ANDROID_HOME` or open the project in Android Studio.

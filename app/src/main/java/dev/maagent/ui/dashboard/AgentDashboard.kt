@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.maagent.R
+import dev.maagent.audit.AuditExportPanel
 import dev.maagent.data.Event
 import dev.maagent.data.Outcome
 import dev.maagent.domain.Kind
@@ -28,6 +29,7 @@ fun AgentDashboard(
     reminderContent: @Composable () -> Unit = {},
     historyContent: @Composable () -> Unit = {},
     handoffContent: @Composable () -> Unit = {},
+    mcpContent: @Composable () -> Unit = {},
 ) {
     var settingsUnavailable by remember { mutableStateOf(false) }
     val finished = remember(events) { events.count { it.outcome == Outcome.DONE.name } }
@@ -75,12 +77,14 @@ fun AgentDashboard(
         item("template", content = { templateContent() })
         item("reminders", content = { reminderContent() })
         item("handoff", content = { handoffContent() })
+        item("mcp", content = { mcpContent() })
         item("archive", content = { historyContent() })
         item("history") {
             DashboardTitle(R.string.history)
             Text(stringResource(if (events.isEmpty()) R.string.no_history else R.string.dashboard_log_limit),
                 style = MaterialTheme.typography.bodySmall)
         }
+        item("audit_export") { AuditExportPanel(events, enabled = canManageData) }
         items(events, key = { it.id }) { event ->
             val title = when (event.kind) {
                 Kind.NOTE.name -> R.string.example_note; Kind.FOCUS.name -> R.string.example_focus

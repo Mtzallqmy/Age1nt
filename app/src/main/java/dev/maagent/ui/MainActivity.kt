@@ -39,6 +39,7 @@ import dev.maagent.brief.TextBriefPanel
 import dev.maagent.capture.CapturePanel
 import dev.maagent.history.ArchivedHistoryPanel
 import dev.maagent.handoff.HandoffPanel
+import dev.maagent.mcp.LocalMcpPanel
 import dev.maagent.history.SaveArchivedTurn
 import dev.maagent.schedule.ReminderPanel
 import dev.maagent.ui.browser.AgentBrowser
@@ -166,7 +167,8 @@ private fun AgentScreen(vm: AgentViewModel, mode: AgentThemeMode, onTheme: (Agen
                         },
                         reminderContent = { ReminderPanel(enabled = !active) },
                         historyContent = { ArchivedHistoryPanel(enabled = !active) },
-                        handoffContent = { HandoffPanel(enabled = !active) })
+                        handoffContent = { HandoffPanel(enabled = !active) },
+                        mcpContent = { LocalMcpPanel(enabled = !active) })
                 }
                 AgentSection.Workspace -> AgentConversation(vm, s, active, { review = pending?.id }, column)
                 AgentSection.Capture -> CapturePanel(enabled = !active, modifier = column)
