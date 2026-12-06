@@ -3,17 +3,16 @@ package dev.maagent.observation
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.googlecode.tesseract.android.TessBaseAPI
+import java.io.File
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import androidx.annotation.RequiresApi
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -21,9 +20,6 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
-import kotlin.coroutines.suspendCoroutine
 import kotlin.math.min
 
 enum class OcrFailure { UNSUPPORTED_SOURCE, IMAGE_UNREADABLE, RECOGNITION_FAILED }
@@ -35,24 +31,23 @@ class InspectedImage(val result: OcrResult, val preview: Bitmap?) {
 }
 
 /**
- * In-memory, bundled Latin OCR for a URI explicitly returned by the Android image picker.
+ * In-memory, bundled Arabic and English OCR for a URI explicitly returned by the Android image picker.
  * The caller owns the picker grant and must discard cancelled results. This class neither
  * requests persistent URI access nor stores or logs the image or any extracted text.
  */
 class ScreenOcr(context: Context) {
-    private val resolver = context.applicationContext.contentResolver
+    private val app = context.applicationContext
+    private val resolver = app.contentResolver
 
     suspend fun recognize(uri: Uri): InspectedImage {
-        // No legacy BitmapFactory fallback: it cannot provide the same rejection of
-        // animated and partially decoded images. Do not even open the URI on Oreo.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) throw OcrException(OcrFailure.UNSUPPORTED_SOURCE)
         if (uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority.isNullOrBlank()) {
             throw OcrException(OcrFailure.UNSUPPORTED_SOURCE)
         }
         return recognitionLock.withLock {
             withContext(Dispatchers.IO) {
                 val bitmap = try {
-                    StrictDecoder28.decode(readImage(uri))
+                    val bytes = readImage(uri)
+                    if (Build.VERSION.SDK_INT >= 28) StrictDecoder28.decode(bytes) else decodeOreo(bytes)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: IOException) {
@@ -62,13 +57,9 @@ class ScreenOcr(context: Context) {
                 }
                 try {
                     ensureActive()
-                    // ML Kit's process task is not cancellable. Keep the bitmap alive, and
-                    // keep the process-wide lock held, until native recognition finishes.
                     val extracted = try {
-                        withContext(NonCancellable) { recognizeBitmap(bitmap) }
-                    } catch (_: Exception) {
-                        // A native failure must not replace a user's already-cancelled result.
-                        ensureActive()
+                        recognizeBitmap(bitmap)
+                    } catch (_: RuntimeException) {
                         throw OcrException(OcrFailure.RECOGNITION_FAILED)
                     }
                     ensureActive()
@@ -118,27 +109,45 @@ class ScreenOcr(context: Context) {
         }
     }
 
-    private suspend fun recognizeBitmap(bitmap: Bitmap): String {
-        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        return try {
-            suspendCoroutine { continuation ->
-                recognizer.process(InputImage.fromBitmap(bitmap, 0))
-                    .addOnCompleteListener(DIRECT) { task ->
-                        if (task.isSuccessful) {
-                            continuation.resume(task.result.text)
-                        } else {
-                            continuation.resumeWithException(OcrException(OcrFailure.RECOGNITION_FAILED))
-                        }
-                    }
+    private fun decodeOreo(bytes: ByteArray): Bitmap {
+        val (width, height) = OreoPng.dimensions(bytes) ?: throw IOException()
+        val (w, h) = OcrPolicy.targetSize(width, height) ?: throw IOException()
+        val options = BitmapFactory.Options().apply { inSampleSize = 1 }
+        while ((width + options.inSampleSize - 1) / options.inSampleSize > w ||
+            (height + options.inSampleSize - 1) / options.inSampleSize > h) {
+            options.inSampleSize = options.inSampleSize * 2
+        }
+        options.inPreferredConfig = Bitmap.Config.ARGB_8888
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: throw IOException()
+    }
+
+    private fun recognizeBitmap(bitmap: Bitmap): String {
+        val root = File(app.noBackupFilesDir, "ocr-fast-v1")
+        val directory = File(root, "tessdata")
+        if (!directory.isDirectory && !directory.mkdirs()) throw IOException()
+        for (language in listOf("ara", "eng")) {
+            val file = File(directory, "$language.traineddata")
+            if (file.isFile) continue
+            val temp = File.createTempFile("model", ".part", directory)
+            try {
+                app.assets.open("ocr/${file.name}").use { src -> temp.outputStream().use(src::copyTo) }
+                if (!temp.renameTo(file)) throw IOException()
+            } finally {
+                temp.delete()
             }
+        }
+        val tess = TessBaseAPI()
+        return try {
+            check(tess.init(root.absolutePath, "ara+eng"))
+            tess.setImage(bitmap)
+            tess.getUTF8Text().orEmpty()
         } finally {
-            recognizer.close()
+            tess.recycle()
         }
     }
 
     private companion object {
         private val recognitionLock = Mutex()
-        private val DIRECT = java.util.concurrent.Executor { task -> task.run() }
         private val SUPPORTED_MIME_TYPES = setOf("image/jpeg", "image/png", "image/webp")
     }
 }

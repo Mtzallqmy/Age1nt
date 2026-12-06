@@ -173,7 +173,16 @@ private fun AgentScreen(vm: AgentViewModel, mode: AgentThemeMode, onTheme: (Agen
                         },
                         reminderContent = { ReminderPanel(enabled = !active) },
                         historyContent = { ArchivedHistoryPanel(enabled = !active) },
-                        handoffContent = { HandoffPanel(enabled = !active) },
+                        handoffContent = {
+                            HandoffPanel(enabled = !active) { commands ->
+                                val current = vm.state.value
+                                if (!current.busy && !current.paused && current.pending == null) {
+                                    select(AgentSection.Workspace)
+                                    vm.edit(commands)
+                                    vm.preview()
+                                }
+                            }
+                        },
                         mcpContent = { LocalMcpPanel(enabled = !active) })
                 }
                 AgentSection.Workspace -> AgentConversation(vm, s, active, { review = pending?.id }, column)
@@ -243,6 +252,14 @@ private fun AgentConversation(vm: AgentViewModel, state: UiState, active: Boolea
             }
         }
         if (state.total > 0) item("plan") { TaskCard(state, onReview, vm::pause, vm::resume, vm::stop) }
+        state.sourceText?.let { text ->
+            item("research-result") {
+                AgentPanel {
+                    Text(state.sourceUrl.orEmpty(), style = MaterialTheme.typography.labelMedium)
+                    Text(text)
+                }
+            }
+        }
         if (turns.isNotEmpty()) item("conversation") {
             // The last turn is on top so the active plan remains close to the top on small screens.
             AgentPanel {
@@ -334,6 +351,7 @@ private fun TaskCard(s: UiState, onReview: () -> Unit, onPause: (String) -> Unit
         if (phase != null) Text(stringResource(R.string.step_progress, s.position, s.total))
         for ((index, kind) in s.kinds.take(s.total).withIndex()) {
             val label = stringResource(when (kind) {
+                Kind.RESEARCH -> R.string.research_label
                 Kind.NOTE -> R.string.example_note
                 Kind.FOCUS -> R.string.example_focus
                 Kind.WIFI -> R.string.wifi_label
@@ -358,6 +376,7 @@ private fun TaskCard(s: UiState, onReview: () -> Unit, onPause: (String) -> Unit
 @Composable
 private fun ReviewDialog(plan: Plan, onDismiss: () -> Unit, onApprove: () -> Unit, onReject: () -> Unit) {
     val summary = when (val step = plan.step) {
+        is Step.Research -> stringResource(R.string.research_summary, step.url)
         is Step.Note -> stringResource(R.string.note_summary, step.text)
         is Step.Focus -> stringResource(R.string.focus_summary, step.seconds)
         Step.WifiSettings -> stringResource(R.string.wifi_summary)

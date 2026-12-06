@@ -137,8 +137,9 @@ fun AgentAttachments(enabled: Boolean, onImageChosen: (Uri) -> Unit, onImageClea
                 Text(android.text.format.Formatter.formatFileSize(context, size), style = MaterialTheme.typography.labelMedium)
             }
             if (selected.chosen.image && Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-                Text(stringResource(R.string.media_ocr_needs_pie), style = MaterialTheme.typography.bodySmall)
-            } else if (selected.chosen.image) {
+                Text(stringResource(R.string.media_ocr_oreo_formats), style = MaterialTheme.typography.bodySmall)
+            }
+            if (selected.chosen.image) {
                 TextButton(onClick = { onImageChosen(selected.chosen.uri) }, enabled = enabled) {
                     Text(stringResource(R.string.media_inspect_image))
                 }

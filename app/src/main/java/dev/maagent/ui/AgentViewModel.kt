@@ -11,6 +11,7 @@ import dev.maagent.domain.engine.EngineState
 import dev.maagent.domain.engine.Evidence
 import dev.maagent.domain.engine.TaskEngine
 import dev.maagent.observation.InspectedImage
+import dev.maagent.ui.browser.ResearchBrowser
 import dev.maagent.history.ConversationVault
 import dev.maagent.observation.ScreenOcr
 import kotlinx.coroutines.*
@@ -23,7 +24,7 @@ data class UiState(val input: String = "", val pending: Plan? = null, val busy: 
                    val secondsLeft: Int? = null, val status: Status = Status.READY, val revealed: String? = null,
                    val position: Int = 1, val total: Int = 0, val kinds: List<Kind> = emptyList(),
                    val paused: Boolean = false, val verifying: Boolean = false,
-                   val verified: Int = 0)
+                   val verified: Int = 0, val sourceUrl: String? = null, val sourceText: String? = null)
 /** A short, foreground-only transcript. Never saved in preferences, logs, or Room. */
 class SessionTurn(val command: String, val outcome: Status) {
     override fun toString() = "SessionTurn(redacted, outcome=$outcome)"
@@ -168,6 +169,17 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
                 ensureActive()
                 check(engine.begin(approved.id))
                 val next = when (step) {
+                    is Step.Research -> {
+                        val page = ResearchBrowser.load(step.url)
+                        ensureActive()
+                        check(engine.acted(approved.id))
+                        engine.verify(approved.id, Evidence.PageRead(page.url, page.text.length)).also { verified ->
+                            if (verified !is EngineState.Halted) {
+                                mutable.update { it.copy(sourceUrl = page.url, sourceText = page.text) }
+                                store.log(step.kind, Outcome.DONE)
+                            }
+                        }
+                    }
                     is Step.Note -> {
                         finalizeAction { store.save(step.text, Outcome.COMMITTED) }
                         check(engine.acted(approved.id))
@@ -259,7 +271,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         clearObservation()
         inspection?.cancel()
         if (active?.isActive == true || mutable.value.pending != null || mutable.value.paused) stop()
-        mutable.update { it.copy(revealed = null, input = "") }
+        mutable.update { it.copy(revealed = null, input = "", sourceUrl = null, sourceText = null) }
     }
     fun showNote() {
         if (mutable.value.busy || mutable.value.pending != null || mutable.value.paused) return

@@ -14,7 +14,12 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "dev.maagent.SmokeRunner"
     }
+    // Reuse the reviewed gateway client inside a private activity in the single APK.
+    sourceSets["main"].java.srcDir(rootProject.file("provider-companion/src/main/java"))
     buildFeatures { compose = true }
+    providers.environmentVariable("MA_QA_KEYSTORE").orNull?.let { path ->
+        signingConfigs.getByName("debug").storeFile = file(path)
+    }
     buildTypes {
         debug {
             applicationIdSuffix = ".qa"
@@ -40,10 +45,13 @@ android {
 }
 ksp { arg("room.schemaLocation", file("schemas").absolutePath) }
 dependencies {
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("org.jsoup:jsoup:1.21.2")
+
     // Use the strict streaming reader for bounded MCP frames; no object reflection.
     implementation("com.google.code.gson:gson:2.11.0")
-    // Bundled Latin recognizer; no model download is needed at runtime.
-    implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Single-threaded OCR with bundled Arabic and English models.
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")

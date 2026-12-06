@@ -20,6 +20,12 @@ class GatewayTest(unittest.TestCase):
         code,body=self.post({"text":"مرحبا"})
         self.assertEqual((200,"answer",3),(code,body["text"],body["usage"]["input_tokens"]))
         self.assertEqual(self.calls,[{"model":"example","input":"مرحبا","store":False,"max_output_tokens":350}])
+    def test_plan_requests_are_bounded_and_typed(self):
+        self.assertEqual(400, self.post({"text": "x", "plan": "true"})[0])
+        self.assertEqual(200, self.post({"text": "x", "plan": True})[0])
+        self.assertIn("instructions", self.calls[0])
+        self.assertEqual(1, len(self.calls))
+
     def test_per_token_budget(self):
         for _ in range(20): self.assertEqual(200,self.post({"text":"x"})[0])
         self.assertEqual(429,self.post({"text":"x"})[0])

@@ -7,6 +7,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -23,7 +26,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.maagent.R
 import dev.maagent.ui.design.AgentPanel
 
-/** The browser is user-operated. There is deliberately no reference to the planner or local vault here. */
+/** Each navigation reviews its exact HTTPS destination. Tabs contain only transient text. */
 @Composable
 fun AgentBrowser(onClose: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -33,14 +36,32 @@ fun AgentBrowser(onClose: () -> Unit, modifier: Modifier = Modifier) {
     var draft by remember { mutableStateOf("") }
     var preview by remember { mutableStateOf<BrowserDestination?>(null) }
     var message by remember { mutableIntStateOf(0) }
+    val pages = remember { mutableStateListOf<ResearchPage>() }
+    var selected by remember { mutableIntStateOf(0) }
+    var fetch by remember { mutableStateOf<Job?>(null) }
+    val scope = rememberCoroutineScope()
+    var reviewedAt by remember { mutableLongStateOf(0L) }
+    fun review(target: BrowserDestination?) {
+        reviewedAt = android.os.SystemClock.elapsedRealtime()
+        preview = target
+    }
+    fun clearSession() {
+        fetch?.cancel()
+        fetch = null
+        pages.clear()
+        selected = 0
+        preview = null
+        draft = ""
+        message = 0
+    }
     val max = if (search) BrowserPolicy.MAX_QUERY else BrowserPolicy.MAX_URL
     val chooser = stringResource(R.string.browser_chooser)
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) { preview = null; draft = ""; message = 0 }
+            if (event == Lifecycle.Event.ON_STOP) clearSession()
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
+        onDispose { lifecycle.removeObserver(observer); clearSession() }
     }
     BackHandler { if (preview != null) preview = null else onClose() }
 
@@ -69,12 +90,34 @@ fun AgentBrowser(onClose: () -> Unit, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodySmall)
             Button(onClick = {
                 focus.clearFocus()
-                preview = if (search) BrowserPolicy.search(draft) else BrowserPolicy.address(draft)
+                review(if (search) BrowserPolicy.search(draft) else BrowserPolicy.address(draft))
                 message = if (preview == null) R.string.browser_invalid else 0
-            }, enabled = draft.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            }, enabled = draft.isNotBlank() && fetch == null, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.browser_preview))
             }
             if (message != 0) Text(stringResource(message), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        if (fetch != null) {
+            Text(stringResource(R.string.browser_loading))
+            TextButton({ fetch?.cancel(); fetch = null }) { Text(stringResource(R.string.cancel)) }
+        }
+        if (pages.isNotEmpty()) {
+            AgentPanel {
+                pages.forEachIndexed { index, page ->
+                    FilterChip(selected == index, { selected = index }, { Text(page.title.ifBlank { page.url }.take(64)) })
+                }
+                pages.getOrNull(selected)?.let { page ->
+                    Text(page.url, style = MaterialTheme.typography.labelMedium)
+                    Text(page.text)
+                    page.links.forEach { link ->
+                        TextButton({ review(BrowserPolicy.address(link.url)) }, enabled = fetch == null) { Text(link.title) }
+                    }
+                    OutlinedButton({
+                        pages.removeAt(selected)
+                        selected = selected.coerceAtMost((pages.size - 1).coerceAtLeast(0))
+                    }) { Text(stringResource(R.string.browser_close_tab)) }
+                }
+            }
         }
         OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.browser_close)) }
     }
@@ -87,15 +130,35 @@ fun AgentBrowser(onClose: () -> Unit, modifier: Modifier = Modifier) {
                     Text(stringResource(R.string.browser_confirm_details))
                 }
             }, confirmButton = {
+                Column {
+                    TextButton(onClick = read@{
+                        if (preview !== target || fetch != null || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@read
+                        preview = null
+                        if (android.os.SystemClock.elapsedRealtime() - reviewedAt !in 0 until 60_000L) return@read
+                        message = 0
+                        fetch = scope.launch {
+                            val self = coroutineContext[Job]
+                            try {
+                                val page = ResearchBrowser.load(target.url)
+                                if (pages.size == 4) pages.removeAt(0)
+                                pages.add(page)
+                                selected = pages.lastIndex
+                            } catch (e: CancellationException) { throw e }
+                            catch (_: Exception) { message = R.string.browser_unavailable }
+                            finally { if (fetch === self) fetch = null }
+                        }
+                    }) { Text(stringResource(R.string.browser_read)) }
                 TextButton(onClick = confirm@{
                     // Consume this exact preview before dispatch, including double taps and old callbacks.
                     if (preview !== target) return@confirm
                     preview = null
+                    if (android.os.SystemClock.elapsedRealtime() - reviewedAt !in 0 until 60_000L) return@confirm
                     val started = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
                         BrowserHandoff.open(context, target, chooser)
                     message = if (started) R.string.browser_dispatched else R.string.browser_unavailable
                     if (started) draft = ""
-                }) { Text(stringResource(R.string.browser_open)) }
+                }) { Text(stringResource(R.string.browser_external)) }
+                }
             }, dismissButton = { TextButton({ preview = null }) { Text(stringResource(R.string.cancel)) } })
     }
 }

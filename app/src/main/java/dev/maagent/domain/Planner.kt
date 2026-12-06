@@ -1,15 +1,18 @@
 package dev.maagent.domain
 
+import dev.maagent.ui.browser.BrowserPolicy
 import java.util.UUID
 
 /** Untrusted input becomes data, never an Intent, shell command, or arbitrary app operation. */
 sealed interface Step {
     data class Note(val text: String) : Step
     data class Focus(val seconds: Int) : Step
+    data class Research(val url: String) : Step
     data object WifiSettings : Step
 }
-enum class Kind { NOTE, FOCUS, WIFI }
+enum class Kind { NOTE, FOCUS, WIFI, RESEARCH }
 val Step.kind: Kind get() = when (this) {
+    is Step.Research -> Kind.RESEARCH
     is Step.Note -> Kind.NOTE
     is Step.Focus -> Kind.FOCUS
     Step.WifiSettings -> Kind.WIFI
@@ -26,6 +29,7 @@ class LocalPlanner(private val newId: () -> String = { UUID.randomUUID().toStrin
                 if (parts.size != 2) return null
                 val value = parts[1].trim()
                 when (parts[0].trim().lowercase()) {
+                    "research", "بحث" -> BrowserPolicy.address(value)?.let { Step.Research(it.url) } ?: return null
                     "note", "ملاحظة" -> {
                         if (value.isEmpty() || value.length > 500 || value.any { Character.isISOControl(it) }) return null
                         Step.Note(value)

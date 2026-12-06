@@ -1,0 +1,66 @@
+name: Android emulator tests
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: emulator-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        api: ['26', '27', '29', '31', '34', '36', '37.0']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Build and run the application and instrumentation together
+        shell: bash
+        env:
+          DEVICE_API: ${{ matrix.api }}
+        run: |
+          set -euo pipefail
+          target=google_apis
+          if [[ "$DEVICE_API" == 27 ]]; then target=default; fi
+          if [[ "$DEVICE_API" == 36 ]]; then target=google_apis_ps16k; fi
+          image="system-images;android-$DEVICE_API;$target;x86_64"
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' emulator "$image"
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          echo no | avdmanager create avd --name ma_qa --package "$image" --device pixel
+          "$ANDROID_HOME/emulator/emulator" -avd ma_qa -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'adb -s emulator-5554 emu kill >/dev/null 2>&1 || true' EXIT
+          ./gradlew --no-daemon -PmaQaAbi=x86_64 :app:assembleDebug :app:assembleDebugAndroidTest
+          export ANDROID_SERIAL=emulator-5554
+          timeout 8m bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 4; done'
+          adb shell wm dismiss-keyguard
+          adb install -r app/build/outputs/apk/debug/app-debug.apk
+          adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          timeout 4m adb shell am instrument -w -r dev.maagent.qa.test/dev.maagent.SmokeRunner | tee "$RUNNER_TEMP/smoke.txt"
+          grep -F 'PASS: Room/Keystore + UI approval and stop' "$RUNNER_TEMP/smoke.txt"
+          grep -F 'INSTRUMENTATION_CODE: -1' "$RUNNER_TEMP/smoke.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: emulator-api-${{ matrix.api }}
+          path: ${{ runner.temp }}/smoke.txt
+          if-no-files-found: warn

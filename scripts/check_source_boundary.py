@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the current offline app boundary after the source-only Gradle tasks."""
+"""Verify the integrated app and legacy companion boundaries after the source-only Gradle tasks."""
 from pathlib import Path
 import sys
 from xml.etree import ElementTree
@@ -7,6 +7,7 @@ from xml.etree import ElementTree
 manifest = Path("app/build/intermediates/merged_manifest/debug/processDebugMainManifest/AndroidManifest.xml")
 ns = "{http://schemas.android.com/apk/res/android}"
 allowed = {
+    "android.permission.INTERNET",
     "android.permission.RECORD_AUDIO",
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.RECEIVE_BOOT_COMPLETED",
@@ -26,6 +27,7 @@ unexpected = permissions - allowed
 if unexpected:
     sys.exit(f"Unexpected app permissions: {sorted(unexpected)}")
 required = {
+    "android.permission.INTERNET",
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.FOREGROUND_SERVICE",
@@ -36,11 +38,11 @@ app = root.find("application")
 assert app is not None
 for name, expected in (("allowBackup", "false"), ("usesCleartextTraffic", "false")):
     assert app.get(ns + name) == expected, name
+activities = {a.get(ns + "name"): a.get(ns + "exported") for a in app.findall("activity")}
+assert activities == {"dev.maagent.ui.MainActivity": "true", "dev.maagent.provider.ProviderActivity": "false"}
 known_services = {
-    "com.google.mlkit.common.internal.MlKitComponentDiscoveryService",
     "androidx.room.MultiInstanceInvalidationService",
     "com.google.android.datatransport.runtime.backends.TransportBackendDiscovery",
-    "com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService",
 }
 captures = []
 for service in app.findall("service"):
@@ -81,4 +83,4 @@ if "--fresh-ci" in sys.argv and any(
     for root_dir in ("app/build", "provider-companion/build") for path in Path(root_dir).rglob("*")
 ):
     sys.exit("Unexpected installation package in source-only CI")
-print("Source-only manifest boundaries passed: main app offline, separate companion network-only")
+print("Source-only manifest boundaries passed: integrated private provider activity and optional legacy client")
