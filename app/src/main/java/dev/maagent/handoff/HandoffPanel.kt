@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.SystemClock
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -31,11 +34,49 @@ fun HandoffPanel(enabled: Boolean) {
     var review by remember { mutableStateOf<ShareRequest?>(null) }
     var status by remember { mutableIntStateOf(0) }
     var gatewayFailure by remember { mutableStateOf(false) }
+    var gatewayPending by remember { mutableStateOf(false) }
+    var gatewayReply by remember { mutableStateOf<ProviderReply?>(null) }
+    var gatewayRejected by remember { mutableStateOf(false) }
+    val providerGate = remember { ProviderReturnGate(SystemClock::elapsedRealtime) }
+    val provider = remember { ComponentName("dev.maagent.provider", "dev.maagent.provider.ProviderActivity") }
+    fun sameSigner() = context.packageManager.checkSignatures(context.packageName, provider.packageName) ==
+        PackageManager.SIGNATURE_MATCH
+    @Suppress("DEPRECATION")
+    fun resultData(result: Intent): Map<String, Any?> {
+        require(result.data == null && result.clipData == null && result.selector == null)
+        val extras = requireNotNull(result.extras)
+        val keys = extras.keySet()
+        require(keys == ProviderReturnContract.required || keys == ProviderReturnContract.withUsage)
+        return keys.associateWith { extras.get(it) }
+    }
+    val openProvider = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        gatewayPending = false
+        gatewayRejected = false
+        if (result.resultCode != Activity.RESULT_OK || !currentEnabled) {
+            providerGate.cancel()
+        } else {
+            val reply = runCatching { providerGate.accept(sameSigner(), resultData(requireNotNull(result.data))) }
+                .getOrNull()
+            providerGate.cancel()
+            gatewayReply = reply
+            gatewayRejected = reply == null
+        }
+    }
+    LaunchedEffect(enabled) {
+        if (!enabled) {
+            providerGate.cancel()
+            gatewayPending = false
+            gatewayReply = null
+        }
+    }
     fun clear() { text = ""; review = null; status = 0 }
     DisposableEffect(lifecycle) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) clear() }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) gatewayReply = null
+            if (event == Lifecycle.Event.ON_STOP) clear()
+        }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
+        onDispose { lifecycle.removeObserver(observer); providerGate.cancel() }
     }
     AgentPanel {
         Text(stringResource(R.string.handoff_title), Modifier.semantics { heading() },
@@ -58,19 +99,31 @@ fun HandoffPanel(enabled: Boolean) {
         Text(stringResource(R.string.provider_launch_note), style = MaterialTheme.typography.bodySmall)
         OutlinedButton({
             if (!currentEnabled || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@OutlinedButton
+            gatewayRejected = false
+            gatewayReply = null
             gatewayFailure = !runCatching {
-                val name = ComponentName("dev.maagent.provider", "dev.maagent.provider.ProviderActivity")
-                val trusted = context.packageManager.checkSignatures(context.packageName, name.packageName) ==
-                    PackageManager.SIGNATURE_MATCH
-                if (!trusted || context !is Activity) false else {
-                    context.startActivity(Intent(Intent.ACTION_MAIN).setComponent(name))
+                if (!sameSigner()) false else {
+                    val nonce = providerGate.open()
+                    gatewayPending = true
+                    openProvider.launch(Intent(Intent.ACTION_MAIN).setComponent(provider)
+                        .putExtra(ProviderReturnContract.REQUEST_ID, nonce))
                     true
                 }
             }.getOrDefault(false)
-        }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+            if (gatewayFailure) { providerGate.cancel(); gatewayPending = false }
+        }, enabled = enabled && !gatewayPending, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.provider_launch))
         }
         if (gatewayFailure) Text(stringResource(R.string.provider_unavailable))
+        if (gatewayRejected) Text(stringResource(R.string.provider_result_rejected))
+        gatewayReply?.let { reply ->
+            Text(stringResource(R.string.provider_result_title), style = MaterialTheme.typography.titleSmall)
+            // Returned text is display-only. No markdown links, planner actions, storage or clipboard.
+            Text(reply.text)
+            if (reply.inputTokens != null && reply.outputTokens != null)
+                Text(stringResource(R.string.provider_result_usage, reply.inputTokens, reply.outputTokens))
+            TextButton({ gatewayReply = null }) { Text(stringResource(R.string.provider_result_clear)) }
+        }
     }
     val proposal = review
     if (proposal != null && enabled) {

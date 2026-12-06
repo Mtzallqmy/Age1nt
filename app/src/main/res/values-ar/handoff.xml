@@ -9,7 +9,11 @@
     <string name="handoff_handled">فُتحت شاشة المشاركة في أندرويد، ولم يُؤكَّد إرسال شيء.</string>
     <string name="handoff_error">تعذّر فتح شاشة الاختيار في أندرويد.</string>
     <string name="provider_launch_title">تطبيق اتصال منفصل</string>
-    <string name="provider_launch_note">يفتح تطبيق الاتصال الاختياري منفصلًا. لا يُنقل إليه نص الملاحظات أو الشاشة أو المحادثة أو بيانات الدخول. يبقى MA Agent دون اتصال مباشر.</string>
+    <string name="provider_launch_note">لا يتلقّى التطبيق المرافق سوى مُعرّف مؤقت للطلب. يمكنه إعادة النص العام إلى هنا بعد موافقتك فقط. لا يُنقل إليه محتوى الملاحظات أو الشاشة أو بيانات الحساب.</string>
     <string name="provider_launch">فتح تطبيق الاتصال</string>
     <string name="provider_unavailable">تطبيق الاتصال الاختياري المطابق لتوقيع التطبيق غير متاح على هذا الجهاز.</string>
+    <string name="provider_result_rejected">لم يتوفر نص مُعاد أو تعذّر التحقق منه.</string>
+    <string name="provider_result_title">ردّ المزوّد (للعرض فقط)</string>
+    <string name="provider_result_usage">الرموز: %1$d للإدخال · %2$d للإخراج</string>
+    <string name="provider_result_clear">مسح الرد</string>
 </resources>

@@ -9,7 +9,11 @@
     <string name="handoff_handled">Handed off to Android; nothing is confirmed sent.</string>
     <string name="handoff_error">Android could not open the chooser.</string>
     <string name="provider_launch_title">Separate network companion</string>
-    <string name="provider_launch_note">The optional companion opens separately. No notes, screen content, conversations, or credentials are transferred. MA Agent stays offline.</string>
+    <string name="provider_launch_note">The separate companion receives only a temporary request ID. It can return public text here only after you approve it. Notes, screens and account data are not transferred.</string>
     <string name="provider_launch">Open provider companion</string>
     <string name="provider_unavailable">The same-signed optional companion is not available on this device.</string>
+    <string name="provider_result_rejected">Returned text is not available or could not be verified.</string>
+    <string name="provider_result_title">Provider reply (display only)</string>
+    <string name="provider_result_usage">Tokens: %1$d in · %2$d out</string>
+    <string name="provider_result_clear">Clear reply</string>
 </resources>
