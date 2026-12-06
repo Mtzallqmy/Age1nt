@@ -1,22 +1,29 @@
 package dev.maagent.ui
 
 import android.app.Application
+import android.net.Uri
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.maagent.data.*
 import dev.maagent.domain.*
+import dev.maagent.domain.engine.EngineState
+import dev.maagent.domain.engine.Evidence
+import dev.maagent.domain.engine.TaskEngine
+import dev.maagent.observation.OcrResult
+import dev.maagent.observation.ScreenOcr
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-enum class Status { READY, INVALID, DONE, STOPPED, FAILED, NO_NOTE, ERASED, EXPIRED }
+enum class Status { READY, INVALID, DONE, STOPPED, FAILED, NO_NOTE, ERASED, EXPIRED, DISPATCHED }
 data class UiState(val input: String = "", val pending: Plan? = null, val busy: Boolean = false,
-                   val secondsLeft: Int? = null, val status: Status = Status.READY, val revealed: String? = null)
+                   val secondsLeft: Int? = null, val status: Status = Status.READY, val revealed: String? = null,
+                   val position: Int = 1, val total: Int = 1, val kinds: List<Kind> = emptyList())
+data class ObservationUi(val loading: Boolean = false, val result: OcrResult? = null, val failed: Boolean = false)
 class AgentViewModel(application: Application) : AndroidViewModel(application) {
-    private val planner = LocalPlanner()
-    private val gate = ApprovalGate()
+    private val engine = TaskEngine(nowMillis = { SystemClock.elapsedRealtime() })
     private val store = LocalStore(AgentDatabase.get(application).ledger())
     val events = store.recent
     private val mutable = MutableStateFlow(UiState())
@@ -24,35 +31,87 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
     private var active: Job? = null
     private var inspection: Job? = null
     private var committing = false
+    private var stopAfterCommit = false
+    private val ocr by lazy { ScreenOcr(application) }
+    private val observation = MutableStateFlow(ObservationUi())
+    val imageObservation = observation.asStateFlow()
+    private var observing: Job? = null
+    fun clearObservation() {
+        observing?.cancel()
+        observation.value = ObservationUi()
+    }
+    fun observeImage(uri: Uri) {
+        if (mutable.value.busy || mutable.value.pending != null) return
+        clearObservation()
+        observation.value = ObservationUi(loading = true)
+        observing = viewModelScope.launch {
+            try {
+                val result = ocr.recognize(uri)
+                ensureActive()
+                observation.value = ObservationUi(result = result)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                ensureActive()
+                observation.value = ObservationUi(failed = true)
+            }
+        }
+    }
     fun edit(value: String) {
         if (mutable.value.busy) return
         inspection?.cancel()
-        gate.stop()
-        mutable.update { it.copy(input = value.take(540), pending = null, revealed = null, status = Status.READY) }
+        engine.stop()
+        mutable.update { it.copy(input = value.take(TaskEngine.MAX_INPUT_LENGTH + 1), pending = null, revealed = null, status = Status.READY) }
     }
     fun preview() {
         if (mutable.value.busy) return
         inspection?.cancel()
-        val plan = planner.plan(mutable.value.input)
-        gate.stage(plan)
-        mutable.update { it.copy(pending = plan, revealed = null, status = if (plan == null) Status.INVALID else Status.READY) }
+        val next = engine.start(mutable.value.input)
+        renderEngine(next, if (next is EngineState.AwaitingApproval) Status.READY else Status.INVALID)
+    }
+    private fun renderEngine(next: EngineState, status: Status, clearInput: Boolean = false) {
+        val upcoming = next as? EngineState.AwaitingApproval
+        mutable.update { it.copy(
+            pending = upcoming?.let { action -> Plan(action.token, action.step) },
+            position = upcoming?.position ?: it.position, total = upcoming?.total ?: it.total,
+            kinds = upcoming?.kinds ?: emptyList(),
+            revealed = null, busy = false, secondsLeft = null,
+            status = status, input = if (clearInput) "" else it.input,
+        ) }
+    }
+    fun reject(id: String) {
+        if (mutable.value.busy || mutable.value.pending?.id != id) return
+        engine.reject(id)
+        renderEngine(engine.state, Status.STOPPED, clearInput = true)
     }
     fun approve(id: String, openSettings: () -> Unit) {
         if (mutable.value.busy) return
-        val plan = gate.take(id) ?: run {
-            if (mutable.value.pending?.id == id && gate.pending == null) {
-                mutable.update { it.copy(pending = null, status = Status.EXPIRED) }
+        val approved = engine.approve(id) ?: run {
+            if (mutable.value.pending?.id == id && engine.state !is EngineState.AwaitingApproval) {
+                renderEngine(engine.state, Status.EXPIRED, clearInput = true)
             }
             return
         }
-        mutable.update { it.copy(pending = null, busy = true, revealed = null, secondsLeft = (plan.step as? Step.Focus)?.seconds) }
+        stopAfterCommit = false
+        val step = approved.step
+        mutable.update { it.copy(input = "", pending = null, busy = true, revealed = null,
+            secondsLeft = (step as? Step.Focus)?.seconds) }
         active = viewModelScope.launch {
-            var status = Status.DONE
+            var status = Status.FAILED
             try {
-                store.log(plan.step.kind, Outcome.APPROVED)
+                withTimeout(8_000) { store.log(step.kind, Outcome.APPROVED) }
                 ensureActive()
-                when (val step = plan.step) {
-                    is Step.Note -> finalizeAction { store.save(step.text) }
+                check(engine.begin(approved.id))
+                val next = when (step) {
+                    is Step.Note -> {
+                        finalizeAction { store.save(step.text, Outcome.COMMITTED) }
+                        check(engine.acted(approved.id))
+                        val first = readback()
+                        val observed = if (first == null && engine.retryObservation(approved.id)) readback() else first
+                        engine.verify(approved.id, Evidence.NoteReadback(observed)).also { result ->
+                            if (result !is EngineState.Halted) finalizeAction { store.log(step.kind, Outcome.DONE) }
+                        }
+                    }
                     is Step.Focus -> {
                         val end = SystemClock.elapsedRealtime() + 1000L * step.seconds
                         while (true) {
@@ -61,21 +120,53 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
                             mutable.update { it.copy(secondsLeft = ((remaining + 999L) / 1000L).toInt()) }
                             delay(minOf(remaining, 250L))
                         }
-                        finalizeAction { store.log(step.kind, Outcome.DONE) }
+                        check(engine.acted(approved.id))
+                        engine.verify(approved.id, Evidence.FocusElapsed).also { result ->
+                            if (result !is EngineState.Halted) finalizeAction { store.log(step.kind, Outcome.DONE) }
+                        }
                     }
-                    Step.WifiSettings -> { openSettings(); finalizeAction { runCatching { store.log(step.kind, Outcome.DONE) } } }
+                    Step.WifiSettings -> {
+                        openSettings()
+                        check(engine.acted(approved.id))
+                        engine.verify(approved.id, Evidence.WifiSettingsDispatched).also { result ->
+                            if (result !is EngineState.Halted) finalizeAction { runCatching { store.log(step.kind, Outcome.DONE) } }
+                        }
+                    }
                 }
+                if (stopAfterCommit && next is EngineState.AwaitingApproval) engine.stop()
+                status = when {
+                    stopAfterCommit && next is EngineState.AwaitingApproval -> Status.STOPPED
+                    next is EngineState.Completed -> if (step == Step.WifiSettings) Status.DISPATCHED else Status.DONE
+                    next is EngineState.AwaitingApproval -> Status.READY
+                    else -> Status.FAILED
+                }
+                if (status == Status.FAILED) runCatching { store.log(step.kind, Outcome.FAILED) }
+            } catch (_: TimeoutCancellationException) {
+                engine.actionFailed(approved.id)
+                if (engine.state is EngineState.AwaitingApproval) engine.stop()
+                runCatching { store.log(step.kind, Outcome.FAILED) }
             } catch (e: CancellationException) {
                 status = Status.STOPPED
-                withContext(NonCancellable) { runCatching { store.log(plan.step.kind, Outcome.STOPPED) } }
+                engine.stop()
+                withContext(NonCancellable) { runCatching { store.log(step.kind, Outcome.STOPPED) } }
                 throw e
             } catch (_: Exception) {
-                status = Status.FAILED
-                runCatching { store.log(plan.step.kind, Outcome.FAILED) }
+                engine.actionFailed(approved.id)
+                if (engine.state is EngineState.AwaitingApproval) engine.stop()
+                runCatching { store.log(step.kind, Outcome.FAILED) }
             } finally {
-                mutable.update { it.copy(busy = false, input = "", secondsLeft = null, revealed = null, status = status) }
+                renderEngine(engine.state, status, clearInput = true)
             }
         }
+    }
+    private suspend fun readback(): String? = try {
+        withTimeout(4_000) { store.read() }
+    } catch (_: TimeoutCancellationException) {
+        null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
     }
     private suspend fun finalizeAction(action: suspend () -> Unit) {
         committing = true
@@ -83,13 +174,18 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         finally { committing = false }
     }
     fun stop() {
-        if (committing) return
-        gate.stop()
+        clearObservation()
+        if (committing) {
+            stopAfterCommit = true
+            return
+        }
+        engine.stop()
         inspection?.cancel()
         active?.cancel()
         mutable.update { it.copy(pending = null, revealed = null, input = "", status = Status.STOPPED) }
     }
     fun background() {
+        clearObservation()
         inspection?.cancel()
         if (active?.isActive == true || mutable.value.pending != null) stop()
         mutable.update { it.copy(revealed = null, input = "") }

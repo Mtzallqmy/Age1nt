@@ -6,6 +6,8 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.*
@@ -47,6 +49,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AgentScreen(vm: AgentViewModel, openWifi: () -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
+    val obs by vm.imageObservation.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) vm.observeImage(uri)
+    }
     val events by vm.events.collectAsStateWithLifecycle(initialValue = emptyList())
     var erasePrompt by remember { mutableStateOf(false) }
     val note = stringResource(R.string.sample_note)
@@ -54,7 +60,7 @@ private fun AgentScreen(vm: AgentViewModel, openWifi: () -> Unit) {
     val wifi = stringResource(R.string.sample_wifi)
     val shape = MaterialTheme.shapes.large
     Scaffold(bottomBar = {
-        if (s.pending != null || s.secondsLeft != null) {
+        if (s.pending != null || s.busy) {
             Surface(tonalElevation = 3.dp) {
                 OutlinedButton(vm::stop, modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 4.dp)) {
                     Text(stringResource(R.string.stop))
@@ -69,12 +75,14 @@ private fun AgentScreen(vm: AgentViewModel, openWifi: () -> Unit) {
             Text(stringResource(R.string.headline), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.intro))
             OutlinedTextField(value = s.input, onValueChange = vm::edit, label = { Text(stringResource(R.string.command)) },
-                modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !s.busy)
+                modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 5, enabled = !s.busy)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(R.string.example_note to note, R.string.example_focus to focus, R.string.example_wifi to wifi).forEach { (label, value) ->
                     AssistChip(onClick = { vm.edit(value) }, label = { Text(stringResource(label)) }, enabled = !s.busy)
                 }
             }
+            val multiExample = stringResource(R.string.sample_multi)
+            TextButton({ vm.edit(multiExample) }, enabled = !s.busy) { Text(stringResource(R.string.example_multi)) }
             Button(vm::preview, enabled = s.input.isNotBlank() && !s.busy, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.preview))
             }
@@ -87,8 +95,20 @@ private fun AgentScreen(vm: AgentViewModel, openWifi: () -> Unit) {
                 Surface(shape = shape, color = MaterialTheme.colorScheme.primaryContainer) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.plan), style = MaterialTheme.typography.titleMedium)
+                        if (s.total > 1) {
+                            Text(stringResource(R.string.step_progress, s.position, s.total))
+                            val labels = s.kinds.map { kind -> stringResource(when (kind) {
+                                Kind.NOTE -> R.string.example_note
+                                Kind.FOCUS -> R.string.example_focus
+                                Kind.WIFI -> R.string.wifi_label
+                            }) }
+                            Text(labels.joinToString(" • "), style = MaterialTheme.typography.bodySmall)
+                        }
                         Text(summary)
-                        Button({ vm.approve(plan.id, openWifi) }) { Text(stringResource(R.string.approve)) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Button({ vm.approve(plan.id, openWifi) }) { Text(stringResource(R.string.approve)) }
+                            TextButton({ vm.reject(plan.id) }) { Text(stringResource(R.string.cancel)) }
+                        }
                     }
                 }
             }
@@ -96,9 +116,24 @@ private fun AgentScreen(vm: AgentViewModel, openWifi: () -> Unit) {
             val status = when (s.status) {
                 Status.READY -> null; Status.INVALID -> R.string.invalid; Status.DONE -> R.string.done
                 Status.STOPPED -> R.string.stopped; Status.FAILED -> R.string.failed
-                Status.NO_NOTE -> R.string.empty_note; Status.ERASED -> R.string.erased; Status.EXPIRED -> R.string.approval_expired
+                Status.DISPATCHED -> R.string.wifi_dispatched; Status.NO_NOTE -> R.string.empty_note; Status.ERASED -> R.string.erased; Status.EXPIRED -> R.string.approval_expired
             }
             status?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.primary) }
+            HorizontalDivider()
+            Text(stringResource(R.string.ocr_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ocr_description), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton({ vm.clearObservation(); picker.launch("image/*") },
+                enabled = !s.busy && s.pending == null && !obs.loading) { Text(stringResource(R.string.ocr_choose)) }
+            if (obs.loading) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                TextButton(vm::clearObservation) { Text(stringResource(R.string.cancel)) }
+            }
+            if (obs.failed) Text(stringResource(R.string.ocr_error))
+            obs.result?.let { result ->
+                Text(result.text.ifBlank { stringResource(R.string.ocr_empty) })
+                if (result.isTruncated) Text(stringResource(R.string.ocr_truncated))
+                TextButton(vm::clearObservation) { Text(stringResource(R.string.ocr_clear)) }
+            }
             HorizontalDivider()
             Text(stringResource(R.string.storage), style = MaterialTheme.typography.titleMedium)
             OutlinedButton(vm::showNote, enabled = !s.busy && s.pending == null) {
@@ -115,6 +150,7 @@ private fun AgentScreen(vm: AgentViewModel, openWifi: () -> Unit) {
                 }
                 val outcome = when (e.outcome) {
                     Outcome.APPROVED.name -> R.string.approved
+                    Outcome.COMMITTED.name -> R.string.event_committed
                     Outcome.DONE.name -> R.string.completed
                     Outcome.STOPPED.name -> R.string.event_stopped
                     else -> R.string.event_failed

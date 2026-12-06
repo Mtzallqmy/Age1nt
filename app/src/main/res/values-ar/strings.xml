@@ -14,7 +14,7 @@
     <string name="approve">موافقة لمرة واحدة</string><string name="stop">إيقاف</string>
     <string name="remaining">الوقت المتبقي: %1$d ثانية</string>
     <string name="invalid">الأمر غير معروف. جرّب «ملاحظة: …» (١ إلى ٥٠٠ حرف)، أو «تركيز: ١٠» (١ إلى ١٢٠ ثانية)، أو «الواي فاي».</string>
-    <string name="done">اكتمل الإجراء.</string><string name="stopped">توقف التنفيذ. تحتاج الخطة الجديدة إلى موافقة جديدة.</string>
+    <string name="done">اكتمل الإجراء.</string><string name="stopped">توقفت الخطوات المتبقية. لا يُلغي الإيقاف ما نُفّذ بالفعل.</string>
     <string name="failed">تعذر إتمام الإجراء. تحقق من توفر الميزة على جهازك.</string>
     <string name="empty_note">لا توجد ملاحظة محفوظة.</string><string name="erased">مُسحت الملاحظة وسجل النشاط.</string>
     <string name="storage">مساحتي الخاصة</string><string name="show_note">عرض الملاحظة المحفوظة</string>
@@ -25,4 +25,16 @@
     <string name="event_stopped">توقف</string><string name="event_failed">تعذر التنفيذ</string>
     <string name="wifi_label">إعدادات الواي فاي</string>
     <string name="approval_expired">انتهت مهلة هذه الخطة. اعرضها من جديد قبل الموافقة.</string>
+    <string name="ocr_title">قراءة لقطة شاشة</string>
+    <string name="ocr_description">اختر صورة. تُقرأ الحروف اللاتينية على الجهاز ويُعرض النص للقراءة فقط، دون حفظه أو تنفيذه. قراءة الحروف العربية غير مدعومة.</string>
+    <string name="ocr_choose">اختر صورة</string>
+    <string name="ocr_error">تعذّرت قراءة الصورة.</string>
+    <string name="ocr_empty">لم يُعثر على نص مدعوم.</string>
+    <string name="ocr_truncated">يُعرض الجزء الأول من النص فقط.</string>
+    <string name="ocr_clear">مسح النص المستخرج</string>
+    <string name="example_multi">جرّب عدة خطوات</string>
+    <string name="sample_multi">ملاحظة: خطة الدراسة\nتركيز: ١٠\nالواي فاي</string>
+    <string name="step_progress">الخطوة %1$d من %2$d</string>
+    <string name="wifi_dispatched">قبل أندرويد طلب فتح الإعدادات.</string>
+    <string name="event_committed">حُفظت بانتظار التحقق</string>
 </resources>

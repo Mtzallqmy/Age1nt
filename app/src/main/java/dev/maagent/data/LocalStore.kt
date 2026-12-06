@@ -47,16 +47,16 @@ abstract class AgentDatabase : RoomDatabase() {
         }
     }
 }
-enum class Outcome { APPROVED, DONE, STOPPED, FAILED }
+enum class Outcome { APPROVED, COMMITTED, DONE, STOPPED, FAILED }
 class LocalStore(private val ledger: Ledger) {
     val recent = ledger.recent()
     private fun event(kind: Kind, result: Outcome) = Event(time = System.currentTimeMillis(), kind = kind.name, outcome = result.name)
     suspend fun log(kind: Kind, result: Outcome) = ledger.record(event(kind, result))
-    suspend fun save(text: String) = withContext(Dispatchers.IO) {
+    suspend fun save(text: String, savedOutcome: Outcome = Outcome.DONE) = withContext(Dispatchers.IO) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key(create = true))
         val encrypted = VaultNote(iv = cipher.iv, ciphertext = cipher.doFinal(text.toByteArray(Charsets.UTF_8)))
-        ledger.saveNote(encrypted, event(Kind.NOTE, Outcome.DONE))
+        ledger.saveNote(encrypted, event(Kind.NOTE, savedOutcome))
     }
     suspend fun read(): String? = withContext(Dispatchers.IO) {
         ledger.read()?.let {

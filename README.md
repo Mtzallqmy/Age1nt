@@ -1,6 +1,6 @@
 # MA Agent
 
-MA Agent is a native Android assistant built around a visible plan and explicit approval for each supported action. This first milestone is local and intentionally small: it establishes the execution and approval boundary before adding screen input or external AI providers.
+MA Agent is a native Android assistant built around a visible plan and explicit approval for each supported action. The current milestones run entirely on-device and keep the execution boundary independent of image text and external AI providers.
 
 ## Stage 1
 
@@ -10,6 +10,12 @@ MA Agent is a native Android assistant built around a visible plan and explicit 
 - Room stores event history without command text. Private note storage uses Android Keystore-backed AES-GCM.
 - Supported actions use Android public APIs. The app does not operate other apps in the background, collect credentials, or request Accessibility or screen recording in this milestone.
 - This is a development milestone, not a Play Store or signed production release.
+
+## Agent engine
+- Enter up to five supported commands, one per line. Review the sequence and approve each action separately.
+- The engine verifies the local note or timer result before offering the next action. Android Settings is a final handoff, not proof that a setting changed.
+- Read Latin-script text from an explicitly selected image with on-device OCR. In this version, screen text cannot become an instruction, and Arabic OCR is not included.
+- See the [engine design and remaining work](docs/engine-milestone.md).
 
 ## Build
 
