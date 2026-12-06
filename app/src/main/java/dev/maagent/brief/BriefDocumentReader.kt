@@ -29,10 +29,11 @@ internal object BriefDocumentReader {
             if (!continuation.isActive) return@FutureTask
             val result = runCatching {
                 val type = resolver.getType(uri)?.lowercase(java.util.Locale.ROOT)
-                if (type != "text/plain") return@runCatching null
+                if (type != "text/plain" && type != "text/html") return@runCatching null
                 val descriptor = resolver.openFileDescriptor(uri, "r", signal) ?: return@runCatching null
                 ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { stream ->
-                    PlainPageImport.read(stream) { !continuation.isActive }
+                    if (type == "text/html") SavedHtmlImport.read(stream) { !continuation.isActive }
+                    else PlainPageImport.read(stream) { !continuation.isActive }
                 }
             }.getOrNull()
             if (continuation.isActive) continuation.resume(result)

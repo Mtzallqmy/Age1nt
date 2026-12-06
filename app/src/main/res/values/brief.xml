@@ -1,15 +1,15 @@
 <resources>
     <string name="brief_browser_tab">Web navigation</string>
     <string name="brief_text_tab">Text brief</string>
-    <string name="brief_title">Summarize copied text</string>
-    <string name="brief_explain">Paste text you chose to copy. MA Agent selects up to three original sentences on this device. It does not fetch the page, verify facts, or act on the text.</string>
+    <string name="brief_title">Summarize text or a saved page</string>
+    <string name="brief_explain">Paste text or choose a local HTML or text file. The app reads saved HTML without running it, then selects up to three original sentences on this device. It does not open the website or act on its text.</string>
     <string name="brief_paste">Paste page text manually</string>
     <string name="brief_limit">%1$d / %2$d</string>
     <string name="brief_extract">Extract key sentences</string>
     <string name="brief_clear">Clear text</string>
     <string name="brief_result">Extracted sentences</string>
     <string name="brief_empty">No suitable sentences. Try a few complete sentences.</string>
-    <string name="brief_choose_file">Choose local text file</string>
+    <string name="brief_choose_file">Choose local text or HTML</string>
     <string name="brief_importing">Reading selected file…</string>
-    <string name="brief_import_error">Use a non-empty UTF-8 plain text file of at most 6,000 characters.</string>
+    <string name="brief_import_error">Use UTF-8 plain text up to 6,000 characters, or a saved HTML page up to 96 KiB.</string>
 </resources>

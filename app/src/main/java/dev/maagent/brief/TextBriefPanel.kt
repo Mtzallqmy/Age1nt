@@ -35,9 +35,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import dev.maagent.R
 import dev.maagent.ui.design.AgentPanel
 
-private class LocalPlainTextPicker : ActivityResultContracts.GetContent() {
+private class LocalBriefFilePicker : ActivityResultContracts.GetContent() {
     override fun createIntent(context: Context, input: String): Intent =
         super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+            .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/plain", "text/html"))
 }
 
 @Composable
@@ -55,7 +56,7 @@ fun TextBriefPanel(modifier: Modifier = Modifier) {
         reading?.cancel(); reading = null
         input = ""; extracts = null; loading = false; failed = false
     }
-    val picker = rememberLauncherForActivityResult(remember { LocalPlainTextPicker() }) { uri ->
+    val picker = rememberLauncherForActivityResult(remember { LocalBriefFilePicker() }) { uri ->
         if (uri != null) {
             clear()
             loading = true
@@ -86,7 +87,7 @@ fun TextBriefPanel(modifier: Modifier = Modifier) {
                     label = { Text(stringResource(R.string.brief_paste)) }, modifier = Modifier.fillMaxWidth(),
                     minLines = 3, maxLines = 7,
                     supportingText = { Text(stringResource(R.string.brief_limit, input.length, TextBrief.MAX_INPUT)) })
-                OutlinedButton({ runCatching { picker.launch("text/plain") }.onFailure { failed = true } },
+                OutlinedButton({ runCatching { picker.launch("text/*") }.onFailure { failed = true } },
                     enabled = !loading, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.brief_choose_file)) }
                 if (loading) Text(stringResource(R.string.brief_importing))
                 if (failed) Text(stringResource(R.string.brief_import_error), color = MaterialTheme.colorScheme.error)
