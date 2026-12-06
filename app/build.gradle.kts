@@ -15,6 +15,14 @@ android {
         testInstrumentationRunner = "dev.maagent.SmokeRunner"
     }
     buildFeatures { compose = true }
+    buildTypes {
+        release {
+            // No debug signing fallback or embedded signing material.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

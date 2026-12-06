@@ -38,10 +38,26 @@ jobs:
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
       - name: Compile, test, and lint without creating an APK
         run: ./gradlew --no-daemon :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug :provider-companion:compileDebugJavaWithJavac :provider-companion:testDebugUnitTest :provider-companion:lintDebug
+      - name: Compile instrumentation and production sources without packaging
+        run: ./gradlew --no-daemon :app:compileDebugAndroidTestKotlin :app:compileReleaseKotlin :provider-companion:compileReleaseJavaWithJavac
       - name: Verify source-only security boundaries
         run: python3 scripts/check_source_boundary.py --fresh-ci
       - name: Test the provider gateway without network calls
         run: python3 -m unittest discover -s provider-companion/gateway -p "test_*.py"
+      - name: Test release-validation scripts
+        run: python3 -m unittest discover -s scripts/tests -p "test_*.py"
+      - name: Confirm the installation package lock
+        shell: bash
+        run: |
+          if ./gradlew --no-daemon :app:assembleRelease :provider-companion:bundleRelease --dry-run > package-lock.log 2>&1; then
+            cat package-lock.log
+            exit 1
+          fi
+          grep -F 'Installation packages are locked for this checkpoint.' package-lock.log
+      - name: Inventory and scan production runtime libraries
+        run: |
+          ./gradlew --no-daemon releaseDependencyInventory
+          python3 scripts/scan_runtime_dependencies.py build/reports/security/runtime-dependencies.json build/reports/security/osv-report.json
       - name: Upload verification reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -50,4 +66,6 @@ jobs:
           path: |
             app/build/reports/
             provider-companion/build/reports/
+            build/reports/security/
+            package-lock.log
           if-no-files-found: ignore
