@@ -75,7 +75,7 @@ jobs:
           cert=$(keytool -exportcert -keystore "$MA_QA_KEYSTORE" -alias androiddebugkey -storepass android | sha256sum | cut -d' ' -f1)
           python3 scripts/verify_apk.py app/build/outputs/apk/debug/app-debug.apk \
             --build-tools "$ANDROID_HOME/build-tools/36.0.0" --package dev.maagent.qa \
-            --version 0.1.0-internal --version-code 1 --certificate "$cert" > build/reports/security/internal-apk.json
+            --version 0.2.0-beta.1-internal --version-code 2 --certificate "$cert" > build/reports/security/internal-apk.json
       - name: Upload internal QA packages
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

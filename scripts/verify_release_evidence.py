@@ -67,7 +67,8 @@ def reject_constant(_):
     raise EvidenceError("manifest: non-finite JSON constant")
 
 
-def verify(data, *, expected_commit, approved_sha256, now=None):
+def verify(data, *, expected_commit, approved_sha256, now=None, phase="stable",
+           candidate_digest=None, artifact_digest=None, signer_digest=None):
     """Validate only; the caller must obtain expected inputs from a protected approval."""
     require(hex_id(expected_commit, 40), "missing or invalid trusted source commit")
     require(hex_id(approved_sha256, 64), "missing or invalid independently approved evidence digest")
@@ -84,16 +85,36 @@ def verify(data, *, expected_commit, approved_sha256, now=None):
             raise
         raise EvidenceError("manifest: malformed JSON number") from exc
 
-    fields(manifest, ("schema_version", "source_commit", "version", "version_code",
-                      "collected_utc", "source_ci", "reports", "security", "devices"),
-           "manifest")
-    exact_integer(manifest["schema_version"], 1, 1, "manifest schema")
+    require(phase in {"stable", "beta-sign", "beta-publish"}, "unknown release phase")
+    beta = phase != "stable"
+    root_fields = {"schema_version", "source_commit", "version", "version_code",
+                   "collected_utc", "source_ci", "reports", "security", "devices"}
+    if beta:
+        root_fields.add("phase")
+    if phase == "beta-publish":
+        root_fields.add("signed_candidate")
+    fields(manifest, root_fields, "manifest")
+    schema = 2 if beta else 1
+    exact_integer(manifest["schema_version"], schema, schema, "manifest schema")
     require(manifest["source_commit"] == expected_commit, "manifest: wrong source commit")
     version = manifest["version"]
-    require(isinstance(version, str) and
-            re.fullmatch(r"[1-9][0-9]{0,3}\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})", version),
-            "manifest: expected a stable version in MAJOR.MINOR.PATCH form")
-    exact_integer(manifest["version_code"], 1, 2_100_000_000, "version code")
+    if beta:
+        require(manifest["phase"] == phase and version == "0.2.0-beta.1",
+                "manifest: wrong beta phase or version")
+        exact_integer(manifest["version_code"], 2, 2, "beta version code")
+    else:
+        require(isinstance(version, str) and
+                re.fullmatch(r"[1-9][0-9]{0,3}\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})", version),
+                "manifest: expected a stable version in MAJOR.MINOR.PATCH form")
+        exact_integer(manifest["version_code"], 1, 2_100_000_000, "version code")
+
+    if phase == "beta-publish":
+        signed = manifest["signed_candidate"]
+        fields(signed, {"signing_approval_sha256", "apk_sha256", "certificate_sha256"}, "signed candidate")
+        for key, expected in (("signing_approval_sha256", candidate_digest), ("apk_sha256", artifact_digest),
+                              ("certificate_sha256", signer_digest)):
+            check_hash(expected, "trusted " + key)
+            require(signed[key] == expected, "signed candidate: wrong " + key)
     value = manifest["collected_utc"]
     require(isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", value),
             "manifest: expected a UTC collection timestamp")
@@ -117,8 +138,16 @@ def verify(data, *, expected_commit, approved_sha256, now=None):
     check_hash(ci["report_sha256"], "source CI")
 
     reports = manifest["reports"]
-    fields(reports, REPORTS, "reports")
-    for name in REPORTS:
+    required_reports = set(REPORTS)
+    if beta:
+        required_reports.update({"direct_and_gateway_providers", "telegram_bot_and_user", "emulator_matrix"})
+    if phase == "beta-sign":
+        required_reports.remove("arm64_packaging_and_16k_alignment")
+        required_reports.add("internal_arm64_packaging_and_16k_alignment")
+    if phase == "beta-publish":
+        required_reports.update({"final_signed_install_and_upgrade", "signed_apk_provenance"})
+    fields(reports, required_reports, "reports")
+    for name in required_reports:
         report = reports[name]
         fields(report, ("status", "report_sha256"), name)
         require(report["status"] == "passed", f"{name}: report did not pass")
@@ -154,10 +183,10 @@ def verify(data, *, expected_commit, approved_sha256, now=None):
         fields(checks, COMMON_CHECKS + ("consent_screen_capture", "image_ocr", "speech_dictation"), "device checks")
         for name in COMMON_CHECKS:
             require(checks[name] == "passed", f"device checks: {name} did not pass")
-        capture = "passed" if api >= 34 else "unavailable_verified"
+        capture = "passed" if beta or api >= 34 else "unavailable_verified"
         require(checks["consent_screen_capture"] == capture,
                 "device checks: capture or older-API fail-closed result missing")
-        require(checks["image_ocr"] == ("passed" if api >= 28 else "unavailable_verified"),
+        require(checks["image_ocr"] == ("passed" if beta or api >= 28 else "unavailable_verified"),
                 "device checks: OCR or older-API fail-closed result missing")
         require(checks["speech_dictation"] == ("passed" if api >= 31 else "unavailable_verified"),
                 "device checks: speech dictation or older-API fail-closed result missing")
@@ -193,10 +222,16 @@ def main(argv=None):
     parser.add_argument("--commit", required=True, help="trusted exact 40-hex source commit")
     parser.add_argument("--approved-sha256", required=True,
                         help="digest from a separately authenticated protected approval")
+    parser.add_argument("--phase", choices=("stable", "beta-sign", "beta-publish"), default="stable")
+    parser.add_argument("--signing-approval-sha256")
+    parser.add_argument("--apk-sha256")
+    parser.add_argument("--certificate-sha256")
     options = parser.parse_args(argv)
     try:
         version = verify(read_bounded_file(options.evidence), expected_commit=options.commit,
-                         approved_sha256=options.approved_sha256)
+                         approved_sha256=options.approved_sha256, phase=options.phase,
+                         candidate_digest=options.signing_approval_sha256, artifact_digest=options.apk_sha256,
+                         signer_digest=options.certificate_sha256)
     except (OSError, EvidenceError) as exc:
         suffix = str(exc) if isinstance(exc, EvidenceError) else "cannot safely read the manifest"
         print("RELEASE EVIDENCE BLOCKED: " + suffix, file=sys.stderr)
