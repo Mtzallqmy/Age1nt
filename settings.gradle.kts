@@ -5,3 +5,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "MA Agent"
 include(":app")
+
+include(":provider-companion")
