@@ -44,6 +44,17 @@ JDK 21, Android SDK Platform 36, Build Tools 36.0.0. Install the Android SDK and
 
 GitHub Actions only compiles source, runs unit tests and lint, and uploads reports. Do not assemble or publish an APK until all milestones are complete. See [architecture and safety](docs/architecture.md) and [upstream research](docs/upstream.md).
 
+## Guides and release checkpoint
+
+- [دليل المستخدم بالعربية](docs/user-guide-ar.md)
+- [English user guide](docs/user-guide-en.md)
+- [Phase 9–10 source and release audit](docs/release-audit.md)
+- [Mandatory release evidence](docs/release-evidence.md)
+
+There is no verified production package or v1.0 tag. Packaging is blocked in the
+Gradle graph until a separately reviewed release milestone. Source-only verification
+does not substitute for device testing, signing review, or live-provider acceptance.
+
 ## Incremental delivery
 
 Work on a `phase/*` branch. Check the diff and automated results before merging to `main`. Run the device checklist before calling any build release-ready. A successful CI build is not proof that an interaction works on a real device.

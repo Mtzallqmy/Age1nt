@@ -19,3 +19,23 @@ Stage 1 separates command interpretation, plan approval, Android action dispatch
 5. Save an approved private note and read it back. Quit and reopen the app; check history persists without displaying the note contents in the execution log.
 
 Future work: this milestone does not activate voice input, MediaProjection, Accessibility, cloud/local language models, REST or MCP. Add those incrementally with tests and independent review of the permission and distribution boundaries.
+
+## Phase 9–10 checkpoint
+
+- The main Android package stays offline. Its visible UI invokes only typed local
+  operations after approval; the bundled in-process MCP adapter exposes only a
+  bounded text-statistics operation and independently verifies returned counts.
+- Recognition, capture, imported pages and provider replies do not grant authority
+  and are not forwarded into the command engine. The single-frame capture is
+  Android 14+ with system consent and memory-only retention.
+- The same-signed optional provider uses a distinct application ID/UID and a
+  manually approved, bounded public-text gateway. The Android app never receives
+  the upstream provider key. The loopback server still needs an independently
+  deployed and reviewed TLS reverse proxy.
+- Room stores structural local activity and encrypted note ciphertext. Erasing
+  notes deletes the note key under a lock; user-selected conversation archive
+  data has its own separate key. Structural audit export uses explicit user consent
+  and the storage provider selected in Android.
+- CI compiles and checks source only. Read the current
+  [release audit](release-audit.md) and [evidence gate](release-evidence.md)
+  before any release enablement; device evidence and signing are not satisfied.
