@@ -11,6 +11,7 @@ MA Agent is a Kotlin and Jetpack Compose assistant for ARM64 Android phones star
 | Open an installed app | Choose its launcher from the dashboard, enable the Android navigation observer, then review the component and signing certificate. The observer waits up to five seconds for the chosen app to appear. |
 | Read Arabic or English from an image | Choose an image in the workspace. Both recognition models are bundled. Android 8 accepts static PNG images. Screen preview separately asks Android for permission to capture one frame. |
 | Reuse a task | Save a completed turn, then open the encrypted archive, search in Arabic or English, and review the steps again. |
+| Run a remote tool | In the dashboard, review an HTTPS MCP endpoint, discover its tools, and approve the exact input for a compatible text counter. The app independently verifies the result. |
 | Ask a provider | Open the provider screen in the dashboard. Choose a vendor, a trusted gateway, or a compatible HTTPS server. Review the exact destination and text. Selecting a suggested task opens a separate action review. |
 
 The single APK includes the provider client. Notes, timers, OCR, briefs, the encrypted archive, and the bundled MCP tool work offline. Research and provider requests need a network connection. The integrated browser supports text research. For interactive pages, use the Android browser handoff. The navigation observer only checks the foreground package during a reviewed launch.

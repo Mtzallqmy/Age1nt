@@ -39,6 +39,7 @@ import dev.maagent.automation.AutomationPanel
 import dev.maagent.brief.TextBriefPanel
 import dev.maagent.capture.CapturePanel
 import dev.maagent.history.ArchivedHistoryPanel
+import dev.maagent.mcp.RemoteMcpPanel
 import dev.maagent.phone.PhonePanel
 import dev.maagent.handoff.HandoffPanel
 import dev.maagent.mcp.LocalMcpPanel
@@ -181,7 +182,10 @@ private fun AgentScreen(vm: AgentViewModel, mode: AgentThemeMode, onTheme: (Agen
                             PhonePanel(enabled = !active, onReview = reviewedCommands)
                             HandoffPanel(enabled = !active, onReviewPlan = reviewedCommands)
                         },
-                        mcpContent = { LocalMcpPanel(enabled = !active) })
+                        mcpContent = {
+                            LocalMcpPanel(enabled = !active)
+                            RemoteMcpPanel(enabled = !active, onReview = reviewedCommands)
+                        })
                 }
                 AgentSection.Workspace -> AgentConversation(vm, s, active, { review = pending?.id }, column)
                 AgentSection.Capture -> CapturePanel(enabled = !active, modifier = column)
@@ -253,6 +257,9 @@ private fun AgentConversation(vm: AgentViewModel, state: UiState, active: Boolea
             }
         }
         if (state.total > 0) item("plan") { TaskCard(state, onReview, vm::pause, vm::resume, vm::stop) }
+        state.toolCounts?.let { (words, points) ->
+            item("tool-counts") { AgentPanel { Text(stringResource(R.string.remote_counts, words, points)) } }
+        }
         state.sourceText?.let { text ->
             item("research-result") {
                 AgentPanel {
@@ -352,6 +359,7 @@ private fun TaskCard(s: UiState, onReview: () -> Unit, onPause: (String) -> Unit
         if (phase != null) Text(stringResource(R.string.step_progress, s.position, s.total))
         for ((index, kind) in s.kinds.take(s.total).withIndex()) {
             val label = stringResource(when (kind) {
+                Kind.REMOTE_STATS -> R.string.remote_title
                 Kind.OPEN_APP -> R.string.phone_title
                 Kind.RESEARCH -> R.string.research_label
                 Kind.NOTE -> R.string.example_note
@@ -378,6 +386,7 @@ private fun TaskCard(s: UiState, onReview: () -> Unit, onPause: (String) -> Unit
 @Composable
 private fun ReviewDialog(plan: Plan, onDismiss: () -> Unit, onApprove: () -> Unit, onReject: () -> Unit) {
     val summary = when (val step = plan.step) {
+        is Step.RemoteStats -> stringResource(R.string.remote_action, step.endpoint, step.text)
         is Step.OpenApp -> stringResource(R.string.phone_summary, step.component, step.signer)
         is Step.Research -> stringResource(R.string.research_summary, step.url)
         is Step.Note -> stringResource(R.string.note_summary, step.text)

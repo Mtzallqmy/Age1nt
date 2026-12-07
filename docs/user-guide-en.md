@@ -25,6 +25,8 @@ Open **Provider settings** in the dashboard to use OpenAI, Gemini, Claude, DeepS
 
 **Suggest local task steps** requests a structured suggestion. A valid suggestion can be opened for review. Each local action still requires a fresh approval. The bundled MCP text counter requires separate tool approval and independently verifies word and code-point counts. The Android share chooser sends only the text you review.
 
+The remote MCP panel supports HTTPS Streamable HTTP with JSON or SSE replies. Review discovery separately from dispatch. Only a discovered `text.stats` tool with the expected bounded input schema can be called. The active session expires in five minutes or when you leave the app. The app independently counts the exact text before accepting the result.
+
 ## Installation and feedback
 
 Install a QA APK only from the intended test build. Compare its SHA-256 and signing identity with the matching build report. Disposable QA signers may differ between runs. Keep existing data when a signer mismatch prevents an upgrade. Include the commit, Android API, device model and non-sensitive error in a bug report.

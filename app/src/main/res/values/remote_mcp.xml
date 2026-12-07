@@ -1,0 +1,15 @@
+<resources>
+    <string name="remote_title">Remote MCP</string>
+    <string name="remote_about">Connect to a trusted HTTPS server to discover tools. MA Agent can call text.stats after you review its destination and input.</string>
+    <string name="remote_endpoint">Server HTTPS endpoint</string>
+    <string name="remote_bearer">Bearer token (optional)</string>
+    <string name="remote_discover">Review discovery</string>
+    <string name="remote_failed">Could not discover a compatible text.stats tool or verify the input.</string>
+    <string name="remote_text">Public text to count</string>
+    <string name="remote_review">Review tool call</string>
+    <string name="remote_disconnect">Disconnect</string>
+    <string name="remote_review_connection">Send initialization and tool-list requests to %1$s? The server receives the credential you entered.</string>
+    <string name="remote_connect">Connect once</string>
+    <string name="remote_counts">Verified %1$d words and %2$d code points.</string>
+    <string name="remote_action">Send this exact text to text.stats at %1$s?\n\n%2$s</string>
+</resources>

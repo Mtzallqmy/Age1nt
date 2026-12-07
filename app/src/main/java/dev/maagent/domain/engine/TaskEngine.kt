@@ -47,6 +47,7 @@ sealed interface Evidence {
         override fun toString(): String = "NoteReadback(redacted)"
     }
     /** Trusted timer finished its interval; the engine also checks the monotonic lower bound. */
+    data class TextCounts(val words: Int, val codePoints: Int) : Evidence
     data class ForegroundPackage(val name: String) : Evidence
     data class PageRead(val url: String, val characters: Int) : Evidence
     data object FocusElapsed : Evidence
@@ -169,6 +170,7 @@ class TaskEngine(
         if (refresh() !is EngineState.Verifying) return current
         val action = inFlight?.takeIf { it.id == actionId } ?: return current
         val verified = when (val step = action.step) {
+            is Step.RemoteStats -> evidence is Evidence.TextCounts && dev.maagent.mcp.verifyLocalStats(step.text, evidence.words, evidence.codePoints)
             is Step.OpenApp -> evidence is Evidence.ForegroundPackage && evidence.name == step.component.substringBefore('/')
             is Step.Research -> evidence is Evidence.PageRead && evidence.url == step.url && evidence.characters in 1..9000
             is Step.Note -> evidence is Evidence.NoteReadback && evidence.text == step.text

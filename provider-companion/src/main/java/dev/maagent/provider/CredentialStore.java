@@ -18,7 +18,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 /** Each approved provider destination has an independently erasable key and authenticated binding. */
-final class CredentialStore {
+public final class CredentialStore {
     private final SharedPreferences preferences;
     private final String alias;
     private final byte[] binding;
@@ -30,7 +30,7 @@ final class CredentialStore {
         alias = "ma.provider." + Base64.encodeToString(digest, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
     }
 
-    private KeyStore keys() throws GeneralSecurityException, IOException {
+    private static KeyStore keys() throws GeneralSecurityException, IOException {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
         return store;
@@ -66,6 +66,14 @@ final class CredentialStore {
         byte[] plain = cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP));
         try { return new String(plain, StandardCharsets.UTF_8); }
         finally { Arrays.fill(plain, (byte)0); }
+    }
+    public static synchronized void eraseAll(Context context) throws GeneralSecurityException, IOException {
+        KeyStore store = keys();
+        for (String name : java.util.Collections.list(store.aliases())) {
+            if (name.startsWith("ma.provider.")) store.deleteEntry(name);
+        }
+        if (!context.getSharedPreferences("provider-credentials-v1", Context.MODE_PRIVATE).edit().clear().commit())
+            throw new IOException();
     }
     void erase() throws GeneralSecurityException, IOException {
         KeyStore keys = keys();

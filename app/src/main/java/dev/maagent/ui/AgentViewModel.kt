@@ -11,6 +11,8 @@ import dev.maagent.domain.engine.EngineState
 import dev.maagent.domain.engine.Evidence
 import dev.maagent.domain.engine.TaskEngine
 import dev.maagent.observation.InspectedImage
+import dev.maagent.mcp.RemoteToolConnection
+import dev.maagent.mcp.RemoteStatsSession
 import dev.maagent.phone.NavigationObserver
 import android.content.Intent
 import dev.maagent.ui.browser.ResearchBrowser
@@ -26,7 +28,7 @@ data class UiState(val input: String = "", val pending: Plan? = null, val busy: 
                    val secondsLeft: Int? = null, val status: Status = Status.READY, val revealed: String? = null,
                    val position: Int = 1, val total: Int = 0, val kinds: List<Kind> = emptyList(),
                    val paused: Boolean = false, val verifying: Boolean = false,
-                   val verified: Int = 0, val sourceUrl: String? = null, val sourceText: String? = null)
+                   val verified: Int = 0, val sourceUrl: String? = null, val sourceText: String? = null, val toolCounts: Pair<Int, Int>? = null)
 /** A short, foreground-only transcript. Never saved in preferences, logs, or Room. */
 class SessionTurn(val command: String, val outcome: Status) {
     override fun toString() = "SessionTurn(redacted, outcome=$outcome)"
@@ -41,6 +43,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
     private var active: Job? = null
     private var approvalExpiry: Job? = null
     private var inspection: Job? = null
+    private var reviewedServer: RemoteStatsSession? = null
     private var observingLaunch = false
     private var committing = false
     private var stopAfterCommit = false
@@ -91,6 +94,9 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
     private fun renderEngine(next: EngineState, status: Status, clearInput: Boolean = false) {
         approvalExpiry?.cancel()
         val upcoming = next as? EngineState.AwaitingApproval
+        reviewedServer = (upcoming?.step as? Step.RemoteStats)?.let { step ->
+            RemoteToolConnection.active?.takeIf { it.endpoint == step.endpoint }
+        }
         val paused = next as? EngineState.Paused
         mutable.update { prior -> prior.copy(
             pending = upcoming?.let { action -> Plan(action.token, action.step) },
@@ -172,6 +178,18 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
                 ensureActive()
                 check(engine.begin(approved.id))
                 val next = when (step) {
+                    is Step.RemoteStats -> {
+                        val server = requireNotNull(reviewedServer)
+                        check(server === RemoteToolConnection.active && server.endpoint == step.endpoint)
+                        val counts = try { server.count(step.text) } finally { RemoteToolConnection.disconnect() }
+                        check(engine.acted(approved.id))
+                        engine.verify(approved.id, Evidence.TextCounts(counts.words, counts.codePoints)).also { result ->
+                            if (result !is EngineState.Halted) {
+                                mutable.update { it.copy(toolCounts = counts.words to counts.codePoints) }
+                                store.log(step.kind, Outcome.DONE)
+                            }
+                        }
+                    }
                     is Step.OpenApp -> {
                         observingLaunch = true
                         val foreground = try { NavigationObserver.launch(getApplication(), step, openApp) }
@@ -266,6 +284,8 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         finally { committing = false }
     }
     fun stop() {
+        RemoteToolConnection.disconnect()
+        reviewedServer = null
         clearObservation()
         approvalExpiry?.cancel()
         if (committing) {
@@ -279,11 +299,13 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         finishTurn(Status.STOPPED)
     }
     fun background() {
+        RemoteToolConnection.disconnect()
+        reviewedServer = null
         clearConversation()
         clearObservation()
         inspection?.cancel()
         if (!observingLaunch && (active?.isActive == true || mutable.value.pending != null || mutable.value.paused)) stop()
-        mutable.update { it.copy(revealed = null, input = "", sourceUrl = null, sourceText = null) }
+        mutable.update { it.copy(revealed = null, input = "", sourceUrl = null, sourceText = null, toolCounts = null) }
     }
     fun showNote() {
         if (mutable.value.busy || mutable.value.pending != null || mutable.value.paused) return
@@ -305,8 +327,12 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
             val status = try {
                 finalizeAction {
                     val archive = runCatching { ConversationVault(getApplication<Application>()).erase() }
+                    val credentials = runCatching {
+                        withContext(Dispatchers.IO) { dev.maagent.provider.CredentialStore.eraseAll(getApplication()) }
+                    }
                     store.clear()
                     archive.getOrThrow()
+                    credentials.getOrThrow()
                 }
                 clearConversation()
                 Status.ERASED
