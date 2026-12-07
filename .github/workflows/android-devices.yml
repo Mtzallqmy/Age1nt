@@ -43,6 +43,10 @@ jobs:
         with:
           packages: 'platform-tools'
           log-accepted-android-sdk-licenses: 'false'
+      - name: Install Android emulator host audio library
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libpulse0
       - name: Boot Android and optionally run internal instrumentation
         shell: bash
         env:

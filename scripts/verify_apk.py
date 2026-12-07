@@ -20,7 +20,7 @@ def verify(apk, build_tools, package, version, code, signer):
     header = re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", badging, re.M)
     if not header or header.groups() != (package, str(code), version):
         raise ValueError("Unexpected package identity or version")
-    if not re.search(r"^sdkVersion:'26'$", badging, re.M):
+    if not re.search(r"^(?:minSdkVersion|sdkVersion):'26'$", badging, re.M):
         raise ValueError("Unexpected minimum SDK")
     if ("application-debuggable" in badging.splitlines()) != package.endswith(".qa"):
         raise ValueError("Unexpected debuggable setting")
