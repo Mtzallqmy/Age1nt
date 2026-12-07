@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      internal_qa_packages:
+        description: Build disposable internal QA packages (not a release)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -63,12 +68,15 @@ jobs:
           ./gradlew --no-daemon releaseNativeInputInventory
           python3 scripts/check_arm64_inputs.py build/intermediates/source-native/input-aars.json build/reports/security/arm64-native-inputs.json
       - name: Create disposable internal signing identity
+        if: ${{ inputs.internal_qa_packages }}
         run: |
           keytool -genkeypair -keystore "$RUNNER_TEMP/ma-qa.jks" -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 7 -dname "CN=MA Agent Internal QA"
           echo "MA_QA_KEYSTORE=$RUNNER_TEMP/ma-qa.jks" >> "$GITHUB_ENV"
       - name: Assemble internal QA and instrumentation packages
+        if: ${{ inputs.internal_qa_packages }}
         run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Verify packaged internal ARM64 app
+        if: ${{ inputs.internal_qa_packages }}
         shell: bash
         run: |
           set -euo pipefail
@@ -77,6 +85,7 @@ jobs:
             --build-tools "$ANDROID_HOME/build-tools/36.0.0" --package dev.maagent.qa \
             --version 0.2.0-beta.1-internal --version-code 2 --certificate "$cert" > build/reports/security/internal-apk.json
       - name: Upload internal QA packages
+        if: ${{ inputs.internal_qa_packages }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: internal-qa

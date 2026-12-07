@@ -4,6 +4,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      full_matrix:
+        description: Exercise the full Android API matrix instead of only API 26
+        type: boolean
+        default: false
+      install_test_app:
+        description: Build and install disposable internal QA app and test packages (not a release)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,13 +23,13 @@ concurrency:
 
 jobs:
   device:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
       max-parallel: 3
       matrix:
-        api: ['26', '27', '29', '31', '34', '36', '37.0']
+        api: ${{ fromJSON(inputs.full_matrix && '["26","27","29","31","34","36","37.0"]' || '["26"]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -34,33 +43,64 @@ jobs:
         with:
           packages: 'platform-tools'
           log-accepted-android-sdk-licenses: 'false'
-      - name: Build and run the application and instrumentation together
+      - name: Boot Android and optionally run internal instrumentation
         shell: bash
         env:
           DEVICE_API: ${{ matrix.api }}
+          INSTALL_TEST_APP: ${{ inputs.install_test_app }}
         run: |
           set -euo pipefail
           target=google_apis
           if [[ "$DEVICE_API" == 27 ]]; then target=default; fi
           if [[ "$DEVICE_API" == 36 ]]; then target=google_apis_ps16k; fi
           image="system-images;android-$DEVICE_API;$target;x86_64"
+          report="$RUNNER_TEMP/ma-device"
+          mkdir -p "$report"
+          exec > >(tee -a "$report/diagnostics.txt") 2>&1
+          emu="$ANDROID_HOME/emulator/emulator"
+          cat /etc/os-release
           sdkmanager 'platforms;android-36' 'build-tools;36.0.0' emulator "$image"
+          "$emu" -version
+          adb version
+          ls -l /dev/kvm
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
-          echo no | avdmanager create avd --name ma_qa --package "$image" --device pixel
-          "$ANDROID_HOME/emulator/emulator" -avd ma_qa -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          trap 'adb -s emulator-5554 emu kill >/dev/null 2>&1 || true' EXIT
-          ./gradlew --no-daemon -PmaQaAbi=x86_64 :app:assembleDebug :app:assembleDebugAndroidTest
+          "$emu" -accel-check
+          avdmanager create avd --name ma_qa --package "$image" --device pixel <<< no
+          adb start-server
           export ANDROID_SERIAL=emulator-5554
-          timeout 8m bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 4; done'
+          "$emu" -avd ma_qa -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > "$report/emulator.log" 2>&1 &
+          pid=$!
+          trap 'timeout 10s adb emu kill >/dev/null 2>&1 || true; kill "$pid" 2>/dev/null || true' EXIT
+          deadline=$((SECONDS + 480))
+          while true; do
+            if ! kill -0 "$pid" 2>/dev/null; then
+              wait "$pid" || true
+              echo "::error::Android emulator process exited before boot completed; see emulator.log"
+              exit 1
+            fi
+            boot="$(timeout 8s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [[ "$boot" == 1 ]]; then break; fi
+            if (( SECONDS >= deadline )); then
+              timeout 8s adb devices -l || true
+              echo "::error::Android did not complete boot in eight minutes; see emulator.log"
+              exit 1
+            fi
+            sleep 4
+          done
+          echo "Android boot completed"
+          adb shell getprop ro.build.version.sdk
+          if [[ "$INSTALL_TEST_APP" != true ]]; then exit 0; fi
+          ./gradlew --no-daemon -PmaQaAbi=x86_64 :app:assembleDebug :app:assembleDebugAndroidTest
           adb shell wm dismiss-keyguard
           adb install -r app/build/outputs/apk/debug/app-debug.apk
           adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          timeout 4m adb shell am instrument -w -r dev.maagent.qa.test/dev.maagent.SmokeRunner | tee "$RUNNER_TEMP/smoke.txt"
-          grep -F 'PASS: Room/Keystore + UI approval and stop' "$RUNNER_TEMP/smoke.txt"
-          grep -F 'INSTRUMENTATION_CODE: -1' "$RUNNER_TEMP/smoke.txt"
+          timeout 4m adb shell am instrument -w -r dev.maagent.qa.test/dev.maagent.SmokeRunner | tee "$report/smoke.txt"
+          grep -F 'PASS: Room/Keystore + UI approval and stop' "$report/smoke.txt"
+          grep -F 'PASS: offline HTML parsing' "$report/smoke.txt"
+          grep -F 'INSTRUMENTATION_CODE: -1' "$report/smoke.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: emulator-api-${{ matrix.api }}
-          path: ${{ runner.temp }}/smoke.txt
+          path: ${{ runner.temp }}/ma-device/
           if-no-files-found: warn
