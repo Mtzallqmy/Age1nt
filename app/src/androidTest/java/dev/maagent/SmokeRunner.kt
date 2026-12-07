@@ -10,6 +10,8 @@ import androidx.room.Room
 import dev.maagent.data.AgentDatabase
 import dev.maagent.data.LocalStore
 import dev.maagent.ui.MainActivity
+import dev.maagent.ui.browser.BrowserPolicy
+import dev.maagent.ui.browser.ResearchBrowser
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.security.KeyStore
@@ -53,14 +55,31 @@ class SmokeRunner : Instrumentation() {
                 if (keys.containsAlias(fixtureAlias)) keys.deleteEntry(fixtureAlias)
                 db.close()
             }
-            if (!storageOnly) runUi()
+            if (!storageOnly) {
+                runHtmlParser()
+                runUi()
+            }
             val cases = if (storageOnly) "Room/Keystore" else "Room/Keystore + UI approval and stop"
-            result.putString("stream", "PASS: $cases\n")
+            result.putString("stream", "PASS: $cases\n" +
+                if (storageOnly) "" else "PASS: offline HTML parsing\n")
             finish(Activity.RESULT_OK, result)
         } catch (e: Throwable) {
             result.putString("stream", "FAIL: ${e.message}\n")
             finish(Activity.RESULT_CANCELED, result)
         }
+    }
+
+    private fun runHtmlParser() {
+        val destination = checkNotNull(BrowserPolicy.address("https://example.org/index.html"))
+        val page = ResearchBrowser.parse(
+            """<html><head><title>صفحة الاختبار</title><base href="https://elsewhere.example/"></head>
+                <body><p>نص ظاهر</p><script>hidden_script</script><p hidden>hidden_fixture</p>
+                <a href="/details">التفاصيل</a></body></html>""",
+            destination,
+        )
+        check(page.title == "صفحة الاختبار")
+        check("نص ظاهر" in page.text && "hidden_script" !in page.text && "hidden_fixture" !in page.text)
+        check(page.links.single().url == "https://example.org/details")
     }
 
     private fun runUi() {
