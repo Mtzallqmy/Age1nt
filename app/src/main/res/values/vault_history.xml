@@ -13,4 +13,7 @@
     <string name="vault_history_confirm_erase">Delete all archived conversations and their encryption key? Your private note and task records will not be affected.</string>
     <string name="vault_history_erased">Saved conversations deleted.</string>
     <string name="vault_history_erase_failed">Could not verify that the archive was deleted.</string>
+    <string name="vault_search">Search saved tasks</string>
+    <string name="vault_no_matches">No matching saved tasks.</string>
+    <string name="vault_reuse">Review this task again</string>
 </resources>

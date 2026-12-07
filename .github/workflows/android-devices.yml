@@ -63,13 +63,22 @@ jobs:
           exec > >(tee -a "$report/diagnostics.txt") 2>&1
           emu="$ANDROID_HOME/emulator/emulator"
           cat /etc/os-release
-          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' emulator "$image"
+          sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0' emulator "$image"
           "$emu" -version
           adb version
           ls -l /dev/kvm
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           "$emu" -accel-check
-          avdmanager create avd --name ma_qa --package "$image" --device pixel <<< no
+          export ANDROID_USER_HOME="$RUNNER_TEMP/ma-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --name ma_qa --package "$image" --device pixel --path "$ANDROID_AVD_HOME/ma_qa.avd" <<< no
+          test -s "$ANDROID_AVD_HOME/ma_qa.avd/config.ini"
+          if [[ ! -s "$ANDROID_AVD_HOME/ma_qa.ini" ]]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-%s\n' "$ANDROID_AVD_HOME/ma_qa.avd" "$DEVICE_API" > "$ANDROID_AVD_HOME/ma_qa.ini"
+          fi
+          "$emu" -list-avds | grep -Fx ma_qa
           adb start-server
           export ANDROID_SERIAL=emulator-5554
           "$emu" -avd ma_qa -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > "$report/emulator.log" 2>&1 &
@@ -79,6 +88,7 @@ jobs:
           while true; do
             if ! kill -0 "$pid" 2>/dev/null; then
               wait "$pid" || true
+              tail -40 "$report/emulator.log"
               echo "::error::Android emulator process exited before boot completed; see emulator.log"
               exit 1
             fi

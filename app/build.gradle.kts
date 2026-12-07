@@ -5,11 +5,11 @@ plugins {
 }
 android {
     namespace = "dev.maagent"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         applicationId = "dev.maagent"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 2
         versionName = "0.2.0-beta.1"
         testInstrumentationRunner = "dev.maagent.SmokeRunner"
@@ -46,9 +46,9 @@ android {
 }
 ksp { arg("room.schemaLocation", file("schemas").absolutePath) }
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jsoup:jsoup:1.24.1")
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
 
     // Use the strict streaming reader for bounded MCP frames; no object reflection.
     implementation("com.google.code.gson:gson:2.11.0")

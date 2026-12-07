@@ -1,0 +1,10 @@
+<resources>
+    <string name="phone_title">التنقل بين التطبيقات</string>
+    <string name="phone_description">اختر تطبيقًا وفعّل مراقب التنقل. بعد موافقتك يفتح MA Agent التطبيق وينتظر ظهور نافذته حتى خمس ثوانٍ. لا يقرأ المراقب نص الشاشة.</string>
+    <string name="phone_service">فتح إعدادات تسهيل الاستخدام</string>
+    <string name="phone_choose">اختيار تطبيق</string>
+    <string name="phone_review">مراجعة فتح التطبيق</string>
+    <string name="phone_revoke">إلغاء إذن التطبيق</string>
+    <string name="phone_failed">تحقق من التطبيق المختار وفعّل مراقب التنقل.</string>
+    <string name="phone_summary">هل تريد فتح %1$s والتحقق من نافذته؟ بصمة شهادة التوقيع SHA-256: %2$s</string>
+</resources>

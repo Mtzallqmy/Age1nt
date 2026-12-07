@@ -47,6 +47,7 @@ sealed interface Evidence {
         override fun toString(): String = "NoteReadback(redacted)"
     }
     /** Trusted timer finished its interval; the engine also checks the monotonic lower bound. */
+    data class ForegroundPackage(val name: String) : Evidence
     data class PageRead(val url: String, val characters: Int) : Evidence
     data object FocusElapsed : Evidence
     /** Android accepted the settings intent; this never attests to any change in Wi-Fi state. */
@@ -168,6 +169,7 @@ class TaskEngine(
         if (refresh() !is EngineState.Verifying) return current
         val action = inFlight?.takeIf { it.id == actionId } ?: return current
         val verified = when (val step = action.step) {
+            is Step.OpenApp -> evidence is Evidence.ForegroundPackage && evidence.name == step.component.substringBefore('/')
             is Step.Research -> evidence is Evidence.PageRead && evidence.url == step.url && evidence.characters in 1..9000
             is Step.Note -> evidence is Evidence.NoteReadback && evidence.text == step.text
             is Step.Focus -> evidence == Evidence.FocusElapsed &&
@@ -213,7 +215,7 @@ class TaskEngine(
         val rows = normalized.trim().split('\n', limit = MAX_STEPS + 1)
         if (rows.size !in 1..MAX_STEPS) return null
         val parsed = rows.map { parser.plan(it)?.step ?: return null }
-        if (parsed.dropLast(1).any { it == Step.WifiSettings }) return null
+        if (parsed.dropLast(1).any { it == Step.WifiSettings || it is Step.OpenApp }) return null
         return parsed
     }
 

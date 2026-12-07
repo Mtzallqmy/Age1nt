@@ -7,11 +7,13 @@ import java.util.UUID
 sealed interface Step {
     data class Note(val text: String) : Step
     data class Focus(val seconds: Int) : Step
+    data class OpenApp(val component: String, val signer: String) : Step
     data class Research(val url: String) : Step
     data object WifiSettings : Step
 }
-enum class Kind { NOTE, FOCUS, WIFI, RESEARCH }
+enum class Kind { NOTE, FOCUS, WIFI, RESEARCH, OPEN_APP }
 val Step.kind: Kind get() = when (this) {
+    is Step.OpenApp -> Kind.OPEN_APP
     is Step.Research -> Kind.RESEARCH
     is Step.Note -> Kind.NOTE
     is Step.Focus -> Kind.FOCUS
@@ -29,6 +31,12 @@ class LocalPlanner(private val newId: () -> String = { UUID.randomUUID().toStrin
                 if (parts.size != 2) return null
                 val value = parts[1].trim()
                 when (parts[0].trim().lowercase()) {
+                    "launch" -> {
+                        val fields = value.split(' ')
+                        if (fields.size != 2 || !fields[0].matches(Regex("[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+")) ||
+                            !fields[1].matches(Regex("[a-f0-9]{64}"))) return null
+                        Step.OpenApp(fields[0], fields[1])
+                    }
                     "research", "بحث" -> BrowserPolicy.address(value)?.let { Step.Research(it.url) } ?: return null
                     "note", "ملاحظة" -> {
                         if (value.isEmpty() || value.length > 500 || value.any { Character.isISOControl(it) }) return null

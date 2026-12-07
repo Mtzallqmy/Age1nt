@@ -40,7 +40,7 @@ jobs:
           log-accepted-android-sdk-licenses: 'false'
           packages: 'platform-tools'
       - name: Install Android SDK components
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+        run: sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0'
       - name: Compile, test, and lint without creating an APK
         run: ./gradlew --no-daemon :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug :provider-companion:compileDebugJavaWithJavac :provider-companion:testDebugUnitTest :provider-companion:lintDebug
       - name: Compile instrumentation and production sources without packaging

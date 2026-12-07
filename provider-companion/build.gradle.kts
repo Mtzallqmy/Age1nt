@@ -1,11 +1,11 @@
 plugins { id("com.android.application") }
 android {
     namespace = "dev.maagent.provider"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         applicationId = "dev.maagent.provider"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 2
         versionName = "0.2.0-beta.1"
     }

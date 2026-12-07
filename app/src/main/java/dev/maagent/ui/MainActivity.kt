@@ -39,6 +39,7 @@ import dev.maagent.automation.AutomationPanel
 import dev.maagent.brief.TextBriefPanel
 import dev.maagent.capture.CapturePanel
 import dev.maagent.history.ArchivedHistoryPanel
+import dev.maagent.phone.PhonePanel
 import dev.maagent.handoff.HandoffPanel
 import dev.maagent.mcp.LocalMcpPanel
 import dev.maagent.history.SaveArchivedTurn
@@ -105,6 +106,8 @@ private enum class AgentSection { Workspace, Browser, Capture, Dashboard }
 @Composable
 private fun AgentScreen(vm: AgentViewModel, mode: AgentThemeMode, onTheme: (AgentThemeMode) -> Unit,
                         openPrivacy: () -> Boolean, openWifi: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val s by vm.state.collectAsStateWithLifecycle()
     val active = s.busy || s.pending != null || s.paused
     var section by rememberSaveable { mutableStateOf(AgentSection.Workspace) }
@@ -158,30 +161,25 @@ private fun AgentScreen(vm: AgentViewModel, mode: AgentThemeMode, onTheme: (Agen
             when (section) {
                 AgentSection.Dashboard -> {
                     val events by vm.events.collectAsStateWithLifecycle(initialValue = emptyList())
+                    val reviewedCommands: (String) -> Unit = { commands ->
+                        val current = vm.state.value
+                        if (!current.busy && !current.paused && current.pending == null) {
+                            select(AgentSection.Workspace)
+                            vm.edit(commands)
+                            vm.preview()
+                        }
+                    }
                     AgentDashboard(events = events, active = active, canManageData = !active, revealedNote = s.revealed,
                         onToggleNote = vm::showNote, onEraseLocalData = { erasePrompt = true }, onOpenPrivacy = openPrivacy,
                         modifier = column,
                         templateContent = {
-                            AutomationPanel(enabled = !active, onReview = { commands ->
-                                val current = vm.state.value
-                                if (!current.busy && !current.paused && current.pending == null) {
-                                    select(AgentSection.Workspace)
-                                    vm.edit(commands)
-                                    vm.preview()
-                                }
-                            })
+                            AutomationPanel(enabled = !active, onReview = reviewedCommands)
                         },
                         reminderContent = { ReminderPanel(enabled = !active) },
-                        historyContent = { ArchivedHistoryPanel(enabled = !active) },
+                        historyContent = { ArchivedHistoryPanel(enabled = !active, onReview = reviewedCommands) },
                         handoffContent = {
-                            HandoffPanel(enabled = !active) { commands ->
-                                val current = vm.state.value
-                                if (!current.busy && !current.paused && current.pending == null) {
-                                    select(AgentSection.Workspace)
-                                    vm.edit(commands)
-                                    vm.preview()
-                                }
-                            }
+                            PhonePanel(enabled = !active, onReview = reviewedCommands)
+                            HandoffPanel(enabled = !active, onReviewPlan = reviewedCommands)
                         },
                         mcpContent = { LocalMcpPanel(enabled = !active) })
                 }
@@ -210,7 +208,10 @@ private fun AgentScreen(vm: AgentViewModel, mode: AgentThemeMode, onTheme: (Agen
         confirmButton = { TextButton({ themePrompt = false }) { Text(stringResource(R.string.ui_close)) } })
     if (pending != null && review == pending.id) {
         ReviewDialog(pending, onDismiss = { review = null },
-            onApprove = { review = null; vm.approve(pending.id, openWifi) },
+            onApprove = { review = null; vm.approve(pending.id, openWifi) { intent ->
+                check(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+                context.startActivity(intent)
+            } },
             onReject = { review = null; vm.reject(pending.id) })
     }
     if (erasePrompt && !active) AlertDialog(onDismissRequest = { erasePrompt = false },
@@ -351,6 +352,7 @@ private fun TaskCard(s: UiState, onReview: () -> Unit, onPause: (String) -> Unit
         if (phase != null) Text(stringResource(R.string.step_progress, s.position, s.total))
         for ((index, kind) in s.kinds.take(s.total).withIndex()) {
             val label = stringResource(when (kind) {
+                Kind.OPEN_APP -> R.string.phone_title
                 Kind.RESEARCH -> R.string.research_label
                 Kind.NOTE -> R.string.example_note
                 Kind.FOCUS -> R.string.example_focus
@@ -376,6 +378,7 @@ private fun TaskCard(s: UiState, onReview: () -> Unit, onPause: (String) -> Unit
 @Composable
 private fun ReviewDialog(plan: Plan, onDismiss: () -> Unit, onApprove: () -> Unit, onReject: () -> Unit) {
     val summary = when (val step = plan.step) {
+        is Step.OpenApp -> stringResource(R.string.phone_summary, step.component, step.signer)
         is Step.Research -> stringResource(R.string.research_summary, step.url)
         is Step.Note -> stringResource(R.string.note_summary, step.text)
         is Step.Focus -> stringResource(R.string.focus_summary, step.seconds)

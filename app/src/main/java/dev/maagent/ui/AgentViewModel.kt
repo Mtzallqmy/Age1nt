@@ -11,6 +11,8 @@ import dev.maagent.domain.engine.EngineState
 import dev.maagent.domain.engine.Evidence
 import dev.maagent.domain.engine.TaskEngine
 import dev.maagent.observation.InspectedImage
+import dev.maagent.phone.NavigationObserver
+import android.content.Intent
 import dev.maagent.ui.browser.ResearchBrowser
 import dev.maagent.history.ConversationVault
 import dev.maagent.observation.ScreenOcr
@@ -39,6 +41,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
     private var active: Job? = null
     private var approvalExpiry: Job? = null
     private var inspection: Job? = null
+    private var observingLaunch = false
     private var committing = false
     private var stopAfterCommit = false
     private val ocr by lazy { ScreenOcr(application) }
@@ -149,7 +152,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         engine.reject(id)
         renderEngine(engine.state, Status.STOPPED, clearInput = true)
     }
-    fun approve(id: String, openSettings: () -> Unit) {
+    fun approve(id: String, openSettings: () -> Unit, openApp: (Intent) -> Unit) {
         if (mutable.value.busy) return
         val approved = engine.approve(id) ?: run {
             if (mutable.value.pending?.id == id && engine.state !is EngineState.AwaitingApproval) {
@@ -169,6 +172,15 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
                 ensureActive()
                 check(engine.begin(approved.id))
                 val next = when (step) {
+                    is Step.OpenApp -> {
+                        observingLaunch = true
+                        val foreground = try { NavigationObserver.launch(getApplication(), step, openApp) }
+                            finally { observingLaunch = false }
+                        check(engine.acted(approved.id))
+                        engine.verify(approved.id, Evidence.ForegroundPackage(foreground)).also { verified ->
+                            if (verified is EngineState.Completed) store.log(step.kind, Outcome.DONE)
+                        }
+                    }
                     is Step.Research -> {
                         val page = ResearchBrowser.load(step.url)
                         ensureActive()
@@ -270,7 +282,7 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
         clearConversation()
         clearObservation()
         inspection?.cancel()
-        if (active?.isActive == true || mutable.value.pending != null || mutable.value.paused) stop()
+        if (!observingLaunch && (active?.isActive == true || mutable.value.pending != null || mutable.value.paused)) stop()
         mutable.update { it.copy(revealed = null, input = "", sourceUrl = null, sourceText = null) }
     }
     fun showNote() {

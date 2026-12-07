@@ -133,7 +133,7 @@ fun SaveArchivedTurn(turn: SessionTurn, enabled: Boolean = true) {
 }
 
 @Composable
-fun ArchivedHistoryPanel(enabled: Boolean = true) {
+fun ArchivedHistoryPanel(enabled: Boolean, onReview: (String) -> Unit) {
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val archive = remember(context) { ConversationVault(context) }
@@ -146,7 +146,8 @@ fun ArchivedHistoryPanel(enabled: Boolean = true) {
     var erasing by remember { mutableStateOf(false) }
     var message by remember { mutableIntStateOf(0) }
 
-    fun hide() { reading?.cancel(); reading = null; open = null; erasePrompt = false }
+    var query by remember { mutableStateOf("") }
+    fun hide() { query = ""; reading?.cancel(); reading = null; open = null; erasePrompt = false }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) hide() }
         lifecycle.addObserver(observer)
@@ -195,12 +196,26 @@ fun ArchivedHistoryPanel(enabled: Boolean = true) {
             text = {
                 if (entries.isEmpty()) Text(stringResource(R.string.vault_history_empty))
                 else LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(entries) { item ->
+                    item {
+                        androidx.compose.material3.OutlinedTextField(
+                            query, { query = it.take(160) }, singleLine = true,
+                            label = { Text(stringResource(R.string.vault_search)) })
+                    }
+                    val matches = ArchiveSearch.find(entries, query)
+                    if (matches.isEmpty()) item { Text(stringResource(R.string.vault_no_matches)) }
+                    items(matches) { item ->
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(item.command, style = MaterialTheme.typography.bodyMedium)
                             Text(stringResource(item.outcome.label()), style = MaterialTheme.typography.labelMedium)
                             Text(format.format(Date(item.savedAtMillis)), style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(bottom = 4.dp))
+                            if (item.outcome == ArchiveOutcome.Completed || item.outcome == ArchiveOutcome.SettingsHandedOff) {
+                                TextButton({
+                                    if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@TextButton
+                                    hide()
+                                    onReview(item.command)
+                                }) { Text(stringResource(R.string.vault_reuse)) }
+                            }
                             HorizontalDivider()
                         }
                     }

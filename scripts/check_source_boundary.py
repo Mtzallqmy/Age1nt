@@ -47,6 +47,11 @@ known_services = {
 captures = []
 for service in app.findall("service"):
     name = service.get(ns + "name", "")
+    if name == "dev.maagent.phone.NavigationObserver":
+        assert service.get(ns + "exported") == "true"
+        assert service.get(ns + "permission") == "android.permission.BIND_ACCESSIBILITY_SERVICE"
+        assert service.find("meta-data").get(ns + "resource") == "@xml/navigation_observer"
+        continue
     assert service.get(ns + "exported") == "false", "Unexpected exported service"
     if name == "dev.maagent.capture.FrameCaptureService":
         assert service.get(ns + "foregroundServiceType") == "mediaProjection"
