@@ -1,9 +1,9 @@
 <resources>
     <string name="media_attachment_title">Attachments</string>
-    <string name="media_attachment_privacy">File names and sizes stay in this view. On Android 9 or later, selected images can be inspected on your device. Attachments are not sent to the agent.</string>
+    <string name="media_attachment_privacy">File details stay on this screen. Choose an image to inspect it on your device.</string>
     <string name="media_choose_file">Choose a document or file</string>
     <string name="media_choose_image">Choose an image</string>
-    <string name="media_ocr_needs_pie">Reading text from images needs Android 9 or later. On Android 8, type or paste the text instead.</string>
+    <string name="media_ocr_oreo_formats">Android 8 supports static PNG images.</string>
     <string name="media_inspect_image">Read text in this image on device</string>
     <string name="media_remove_attachment">Remove attachment</string>
     <string name="media_attachment_error">Could not open that attachment.</string>

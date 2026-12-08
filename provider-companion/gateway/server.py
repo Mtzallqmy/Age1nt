@@ -71,12 +71,21 @@ def single_fields(pairs):
     return out
 
 def run(payload, model, invoke):
-    if type(payload) is not dict or set(payload) != {"text"}:
+    if (type(payload) is not dict or set(payload) not in ({"text"}, {"text", "plan"})
+            or type(payload.get("plan", False)) is not bool):
         raise ValueError("invalid fields")
     t = payload["text"]
     if not isinstance(t, str) or not t.strip() or len(t.encode("utf-16-le")) // 2 > 2000 or SECRET.search(t):
         raise ValueError("invalid text")
-    reply = invoke({"model": model, "input": t, "max_output_tokens": 350, "store": False})
+    params = {"model": model, "input": t, "max_output_tokens": 350, "store": False}
+    if payload.get("plan"):
+        params["instructions"] = (
+            'Suggest a JSON object with a single steps array of one to five actions. '
+            'Use only {"research":"public HTTPS URL"}, {"note":"single line up to 500 characters"}, {"focus":seconds from 1 to 120}, '
+            'or {"wifi_settings":true} as the final step. Return plain text if the goal is unsupported. '
+            'A suggestion is always subject to device validation and user approval.'
+        )
+    reply = invoke(params)
     if type(reply) is not dict or reply.get("status") != "completed":
         raise RuntimeError("unverified response")
     # Never relay tools, reasoning, annotations or raw service errors.

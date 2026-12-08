@@ -164,6 +164,35 @@ class ReleaseEvidenceTest(unittest.TestCase):
             with self.subTest(index=index), self.assertRaisesRegex(gate.EvidenceError, "capture"):
                 self.validate(evidence)
 
+    def test_signing_and_publication_bind_separate_evidence(self):
+        evidence = valid_fixture()
+        evidence.update(schema_version=2, version="0.2.0-beta.1", version_code=2, phase="beta-sign")
+        reports = evidence["reports"]
+        for name in ("direct_and_gateway_providers", "telegram_bot_and_user", "emulator_matrix"):
+            reports[name] = {"status": "passed", "report_sha256": report(name)}
+        reports["internal_arm64_packaging_and_16k_alignment"] = reports.pop("arm64_packaging_and_16k_alignment")
+        for device in evidence["devices"]:
+            device["checks"].update(consent_screen_capture="passed", image_ocr="passed")
+        candidate = json.dumps(evidence).encode()
+        def check(data, phase, **kwargs):
+            return gate.verify(data, expected_commit=COMMIT, approved_sha256=sha(data), now=NOW, phase=phase, **kwargs)
+        self.assertEqual(check(candidate, "beta-sign"), evidence["version"])
+        for phase in ("stable", "beta-publish"):
+            with self.assertRaises(gate.EvidenceError):
+                check(candidate, phase)
+        evidence["phase"] = "beta-publish"
+        reports["arm64_packaging_and_16k_alignment"] = reports.pop("internal_arm64_packaging_and_16k_alignment")
+        for name in ("final_signed_install_and_upgrade", "signed_apk_provenance"):
+            reports[name] = {"status": "passed", "report_sha256": report(name)}
+        trusted = dict(candidate_digest=sha(candidate), artifact_digest=report("apk"), signer_digest=report("signer"))
+        evidence["signed_candidate"] = dict(signing_approval_sha256=sha(candidate), apk_sha256=report("apk"),
+                                            certificate_sha256=report("signer"))
+        publication = json.dumps(evidence).encode()
+        self.assertEqual(check(publication, "beta-publish", **trusted), evidence["version"])
+        for field in trusted:
+            with self.assertRaises(gate.EvidenceError):
+                check(publication, "beta-publish", **(trusted | {field: report("other")}))
+
     def test_cli_success_never_claims_release_authorization(self):
         evidence = valid_fixture()
         evidence["collected_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

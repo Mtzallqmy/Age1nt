@@ -1,0 +1,15 @@
+<resources>
+    <string name="remote_title">خادم MCP بعيد</string>
+    <string name="remote_about">اتصل بخادم HTTPS موثوق لاكتشاف الأدوات. يمكن تنفيذ text.stats بعد مراجعة الوجهة والنص.</string>
+    <string name="remote_endpoint">عنوان خادم HTTPS</string>
+    <string name="remote_bearer">رمز وصول اختياري</string>
+    <string name="remote_discover">مراجعة اكتشاف الأدوات</string>
+    <string name="remote_failed">تعذّر اكتشاف أداة text.stats متوافقة أو التحقق من الإدخال.</string>
+    <string name="remote_text">النص العام المراد عدّه</string>
+    <string name="remote_review">مراجعة استدعاء الأداة</string>
+    <string name="remote_disconnect">قطع الاتصال</string>
+    <string name="remote_review_connection">إرسال طلبات التهيئة وقائمة الأدوات إلى %1$s؟ سيتلقّى الخادم بيانات الدخول التي أدخلتها.</string>
+    <string name="remote_connect">الاتصال مرة واحدة</string>
+    <string name="remote_counts">تم التحقق من %1$d كلمات و%2$d نقاط ترميز.</string>
+    <string name="remote_action">إرسال هذا النص إلى الأداة text.stats على %1$s؟\n\n%2$s</string>
+</resources>

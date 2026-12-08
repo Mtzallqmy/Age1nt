@@ -1,0 +1,120 @@
+name: Android emulator tests
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      full_matrix:
+        description: Exercise the full Android API matrix instead of only API 26
+        type: boolean
+        default: false
+      install_test_app:
+        description: Build and install disposable internal QA app and test packages (not a release)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: emulator-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        api: ${{ fromJSON(inputs.full_matrix && '["26","27","29","31","34","36","37.0"]' || '["26"]') }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Install Android emulator host audio library
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libpulse0
+      - name: Boot Android and optionally run internal instrumentation
+        shell: bash
+        env:
+          DEVICE_API: ${{ matrix.api }}
+          INSTALL_TEST_APP: ${{ inputs.install_test_app }}
+        run: |
+          set -euo pipefail
+          target=google_apis
+          if [[ "$DEVICE_API" == 27 ]]; then target=default; fi
+          if [[ "$DEVICE_API" == 36 ]]; then target=google_apis_ps16k; fi
+          image="system-images;android-$DEVICE_API;$target;x86_64"
+          report="$RUNNER_TEMP/ma-device"
+          mkdir -p "$report"
+          exec > >(tee -a "$report/diagnostics.txt") 2>&1
+          emu="$ANDROID_HOME/emulator/emulator"
+          cat /etc/os-release
+          sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0' emulator "$image"
+          "$emu" -version
+          adb version
+          ls -l /dev/kvm
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          "$emu" -accel-check
+          export ANDROID_USER_HOME="$RUNNER_TEMP/ma-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --name ma_qa --package "$image" --device pixel --path "$ANDROID_AVD_HOME/ma_qa.avd" <<< no
+          test -s "$ANDROID_AVD_HOME/ma_qa.avd/config.ini"
+          if [[ ! -s "$ANDROID_AVD_HOME/ma_qa.ini" ]]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-%s\n' "$ANDROID_AVD_HOME/ma_qa.avd" "$DEVICE_API" > "$ANDROID_AVD_HOME/ma_qa.ini"
+          fi
+          "$emu" -list-avds | grep -Fx ma_qa
+          adb start-server
+          export ANDROID_SERIAL=emulator-5554
+          "$emu" -avd ma_qa -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > "$report/emulator.log" 2>&1 &
+          pid=$!
+          trap 'timeout 10s adb emu kill >/dev/null 2>&1 || true; kill "$pid" 2>/dev/null || true' EXIT
+          deadline=$((SECONDS + 480))
+          while true; do
+            if ! kill -0 "$pid" 2>/dev/null; then
+              wait "$pid" || true
+              tail -40 "$report/emulator.log"
+              echo "::error::Android emulator process exited before boot completed; see emulator.log"
+              exit 1
+            fi
+            boot="$(timeout 8s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [[ "$boot" == 1 ]]; then break; fi
+            if (( SECONDS >= deadline )); then
+              timeout 8s adb devices -l || true
+              echo "::error::Android did not complete boot in eight minutes; see emulator.log"
+              exit 1
+            fi
+            sleep 4
+          done
+          echo "Android boot completed"
+          adb shell getprop ro.build.version.sdk
+          if [[ "$INSTALL_TEST_APP" != true ]]; then exit 0; fi
+          ./gradlew --no-daemon -PmaQaAbi=x86_64 :app:assembleDebug :app:assembleDebugAndroidTest
+          adb shell wm dismiss-keyguard
+          adb install -r app/build/outputs/apk/debug/app-debug.apk
+          adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          timeout 4m adb shell am instrument -w -r dev.maagent.qa.test/dev.maagent.SmokeRunner | tee "$report/smoke.txt"
+          grep -F 'PASS: Room/Keystore + UI approval and stop' "$report/smoke.txt"
+          grep -F 'PASS: offline HTML parsing' "$report/smoke.txt"
+          grep -F 'INSTRUMENTATION_CODE: -1' "$report/smoke.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: emulator-api-${{ matrix.api }}
+          path: ${{ runner.temp }}/ma-device/
+          if-no-files-found: warn

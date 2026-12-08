@@ -11,12 +11,12 @@ import java.io.StringReader
 
 /** Bounded, duplicate-rejecting JSON profile for the built-in transport. No reflection. */
 internal object LocalJson {
-    fun read(raw: String): JsonObject {
-        require(raw.length in 1..8192)
+    fun read(raw: String, remote: Boolean = false): JsonObject {
+        require(raw.length in 1..if (remote) 32768 else 8192)
         val reader = JsonReader(StringReader(raw)).apply { strictness = Strictness.STRICT }
         var nodes = 0
         fun value(depth: Int): JsonElement {
-            require(depth <= 12 && ++nodes <= 160)
+            require(depth <= 12 && ++nodes <= if (remote) 2048 else 160)
             return when (reader.peek()) {
                 JsonToken.BEGIN_OBJECT -> JsonObject().also { out ->
                     reader.beginObject()
@@ -32,12 +32,13 @@ internal object LocalJson {
                     while (reader.hasNext()) out.add(value(depth + 1))
                     reader.endArray()
                 }
-                JsonToken.STRING -> JsonPrimitive(reader.nextString().also { require(it.length <= 2048) })
+                JsonToken.STRING -> JsonPrimitive(reader.nextString().also { require(it.length <= if (remote) 12000 else 2048) })
                 JsonToken.BOOLEAN -> JsonPrimitive(reader.nextBoolean())
                 JsonToken.NUMBER -> JsonPrimitive(reader.nextString().let {
                     require(it.matches(Regex("-?(0|[1-9][0-9]{0,8})")))
                     it.toInt()
                 })
+                JsonToken.NULL -> { require(remote); reader.nextNull(); com.google.gson.JsonNull.INSTANCE }
                 else -> error("Unsupported JSON token")
             }
         }

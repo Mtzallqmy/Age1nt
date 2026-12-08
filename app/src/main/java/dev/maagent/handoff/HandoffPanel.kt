@@ -25,7 +25,7 @@ import dev.maagent.R
 import dev.maagent.ui.design.AgentPanel
 
 @Composable
-fun HandoffPanel(enabled: Boolean) {
+fun HandoffPanel(enabled: Boolean, onReviewPlan: (String) -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val currentEnabled by rememberUpdatedState(enabled)
@@ -38,7 +38,7 @@ fun HandoffPanel(enabled: Boolean) {
     var gatewayReply by remember { mutableStateOf<ProviderReply?>(null) }
     var gatewayRejected by remember { mutableStateOf(false) }
     val providerGate = remember { ProviderReturnGate(SystemClock::elapsedRealtime) }
-    val provider = remember { ComponentName("dev.maagent.provider", "dev.maagent.provider.ProviderActivity") }
+    val provider = remember { ComponentName(context.packageName, "dev.maagent.provider.ProviderActivity") }
     fun sameSigner() = context.packageManager.checkSignatures(context.packageName, provider.packageName) ==
         PackageManager.SIGNATURE_MATCH
     @Suppress("DEPRECATION")
@@ -118,10 +118,18 @@ fun HandoffPanel(enabled: Boolean) {
         if (gatewayRejected) Text(stringResource(R.string.provider_result_rejected))
         gatewayReply?.let { reply ->
             Text(stringResource(R.string.provider_result_title), style = MaterialTheme.typography.titleSmall)
-            // Returned text is display-only. No markdown links, planner actions, storage or clipboard.
+            val commands = remember(reply) { SuggestedPlan.commands(reply.text) }
             Text(reply.text)
             if (reply.inputTokens != null && reply.outputTokens != null)
                 Text(stringResource(R.string.provider_result_usage, reply.inputTokens, reply.outputTokens))
+            if (commands != null) {
+                Button({
+                    if (currentEnabled && gatewayReply === reply && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        gatewayReply = null
+                        onReviewPlan(commands)
+                    }
+                }) { Text(stringResource(R.string.provider_review_plan)) }
+            }
             TextButton({ gatewayReply = null }) { Text(stringResource(R.string.provider_result_clear)) }
         }
     }

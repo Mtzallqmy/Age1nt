@@ -1,6 +1,5 @@
 <resources>
     <string name="capture_title">One-frame screen preview</string>
-    <string name="capture_unsupported">The consent-based screen preview requires Android 14 or later. You can still select an image in the workspace.</string>
     <string name="capture_explanation">Android will ask what to share. Use split screen if the selected app is not visible. Choose one app when possible and avoid private or sensitive content. A full-screen choice may include notifications or other apps.</string>
     <string name="capture_privacy">One frame only, no audio. Once you approve, a visible service may capture the first frame while the selected app is in front, for up to five seconds. No saving, sharing, OCR, or action execution. Protected screens may look black.</string>
     <string name="capture_stop">Stop capture</string>

@@ -88,6 +88,9 @@ fun AgentDashboard(
         items(events, key = { it.id }) { event ->
             val title = when (event.kind) {
                 Kind.NOTE.name -> R.string.example_note; Kind.FOCUS.name -> R.string.example_focus
+                Kind.REMOTE_STATS.name -> R.string.remote_title
+                Kind.OPEN_APP.name -> R.string.phone_title
+                Kind.RESEARCH.name -> R.string.research_label
                 Kind.WIFI.name -> R.string.wifi_label; else -> R.string.dashboard_unknown
             }
             val outcome = when (event.outcome) {

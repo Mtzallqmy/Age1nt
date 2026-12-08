@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the current offline app boundary after the source-only Gradle tasks."""
+"""Verify the integrated app and legacy companion boundaries after the source-only Gradle tasks."""
 from pathlib import Path
 import sys
 from xml.etree import ElementTree
@@ -7,14 +7,16 @@ from xml.etree import ElementTree
 manifest = Path("app/build/intermediates/merged_manifest/debug/processDebugMainManifest/AndroidManifest.xml")
 ns = "{http://schemas.android.com/apk/res/android}"
 allowed = {
+    "android.permission.INTERNET",
     "android.permission.RECORD_AUDIO",
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.FOREGROUND_SERVICE",
     "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
-    "dev.maagent.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+    "dev.maagent.qa.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
 }
 root = ElementTree.parse(manifest).getroot()
+assert root.get("package") == "dev.maagent.qa", "Expected an isolated internal QA application ID"
 assert root.find("uses-sdk").get(ns + "minSdkVersion") == "26", "Android 8 main-app base expected"
 permissions = {
     child.attrib.get(ns + "name", "")
@@ -25,6 +27,7 @@ unexpected = permissions - allowed
 if unexpected:
     sys.exit(f"Unexpected app permissions: {sorted(unexpected)}")
 required = {
+    "android.permission.INTERNET",
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.FOREGROUND_SERVICE",
@@ -35,15 +38,20 @@ app = root.find("application")
 assert app is not None
 for name, expected in (("allowBackup", "false"), ("usesCleartextTraffic", "false")):
     assert app.get(ns + name) == expected, name
+activities = {a.get(ns + "name"): a.get(ns + "exported") for a in app.findall("activity")}
+assert activities == {"dev.maagent.ui.MainActivity": "true", "dev.maagent.provider.ProviderActivity": "false"}
 known_services = {
-    "com.google.mlkit.common.internal.MlKitComponentDiscoveryService",
     "androidx.room.MultiInstanceInvalidationService",
     "com.google.android.datatransport.runtime.backends.TransportBackendDiscovery",
-    "com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService",
 }
 captures = []
 for service in app.findall("service"):
     name = service.get(ns + "name", "")
+    if name == "dev.maagent.phone.NavigationObserver":
+        assert service.get(ns + "exported") == "true"
+        assert service.get(ns + "permission") == "android.permission.BIND_ACCESSIBILITY_SERVICE"
+        assert service.find("meta-data").get(ns + "resource") == "@xml/navigation_observer"
+        continue
     assert service.get(ns + "exported") == "false", "Unexpected exported service"
     if name == "dev.maagent.capture.FrameCaptureService":
         assert service.get(ns + "foregroundServiceType") == "mediaProjection"
@@ -59,7 +67,7 @@ assert {a.get(ns + "name") for a in reminder[0].findall("./intent-filter/action"
 }, "Unexpected restoration broadcast"
 companion_manifest = Path("provider-companion/build/intermediates/merged_manifest/debug/processDebugMainManifest/AndroidManifest.xml")
 companion = ElementTree.parse(companion_manifest).getroot()
-assert companion.get("package") == "dev.maagent.provider"
+assert companion.get("package") == "dev.maagent.provider.qa"
 assert companion.find("uses-sdk").get(ns + "minSdkVersion") == "26", "Android 8 companion base expected"
 assert {x.get(ns + "name") for x in companion if x.tag.startswith("uses-permission")} == {
     "android.permission.INTERNET",
@@ -80,4 +88,4 @@ if "--fresh-ci" in sys.argv and any(
     for root_dir in ("app/build", "provider-companion/build") for path in Path(root_dir).rglob("*")
 ):
     sys.exit("Unexpected installation package in source-only CI")
-print("Source-only manifest boundaries passed: main app offline, separate companion network-only")
+print("Source-only manifest boundaries passed: integrated private provider activity and optional legacy client")

@@ -1,0 +1,10 @@
+<resources>
+    <string name="phone_title">App navigation</string>
+    <string name="phone_description">Choose a launcher app and enable the navigation observer. After approval, MA Agent opens that app and watches for its window for up to five seconds. The observer does not read screen text.</string>
+    <string name="phone_service">Open accessibility settings</string>
+    <string name="phone_choose">Choose an app</string>
+    <string name="phone_review">Review app launch</string>
+    <string name="phone_revoke">Revoke app access</string>
+    <string name="phone_failed">Check the selected app and enable the navigation observer.</string>
+    <string name="phone_summary">Open %1$s and verify its window? Signing certificate SHA-256: %2$s</string>
+</resources>

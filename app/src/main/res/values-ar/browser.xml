@@ -1,16 +1,22 @@
 <resources>
     <string name="browser_title">مساحة التصفّح</string>
-    <string name="browser_explanation">راجع الوجهة ثم افتحها في تبويب يديره متصفحك أو في نافذة المتصفح العادية. لا يستلم MA Agent الصفحة أو ملفات الارتباط أو بيانات الدخول.</string>
-    <string name="browser_manual">أنت من يتحكم بالمتصفح. سجّل الدخول واملأ النماذج وأكّد التنزيلات وأكمل التحقق الأمني بنفسك هناك.</string>
+    <string name="browser_explanation">راجع الوجهة ثم اقرأ الصفحة هنا أو افتحها في متصفح أندرويد.</string>
+    <string name="browser_manual">تعرض علامات التبويب النص والروابط. استخدم متصفحك لتسجيل الدخول والصفحات التفاعلية.</string>
     <string name="browser_search">بحث</string><string name="browser_address">عنوان ويب</string>
     <string name="browser_search_input">ابحث في الويب</string><string name="browser_address_input">عنوان HTTPS</string>
-    <string name="browser_search_hint">بعد موافقتك، يرسل متصفحك عبارة البحث إلى DuckDuckGo. لا تكتب بيانات سرية.</string>
+    <string name="browser_search_hint">راجع عنوان البحث الكامل قبل إرساله إلى DuckDuckGo.</string>
     <string name="browser_address_hint">أدخل عنوانًا كاملًا يبدأ بـ https:// وباسم نطاق عام مكتوب بحروف لاتينية. لا ندعم الأسماء المحلية أو عناوين IP أو بيانات الدخول داخل الرابط.</string>
     <string name="browser_preview">معاينة الوجهة</string><string name="browser_close">إغلاق مساحة التصفّح</string>
     <string name="browser_invalid">راجع العنوان أو اختصر عبارة البحث. لم يتم فتح شيء.</string>
     <string name="browser_confirm_title">فتح هذه الوجهة؟</string>
-    <string name="browser_confirm_details">لن يُمرّر إلى المتصفح سوى هذا الرابط. قد يستخدم المتصفح حسابك وملفات الارتباط الموجودة فيه.</string>
+    <string name="browser_confirm_details">ترسل القراءة هنا طلب HTTPS دون ملفات تعريف ارتباط. قد يستخدم المتصفح الخارجي جلسته الحالية.</string>
     <string name="browser_open">فتح في المتصفح</string><string name="browser_chooser">اختر متصفحًا</string>
     <string name="browser_dispatched">أُرسل الطلب إلى أندرويد. لم يتم التحقق من تحميل الصفحة.</string>
-    <string name="browser_unavailable">تعذّر فتح متصفح متوافق. تحقّق من المتصفحات المثبّتة على الجهاز.</string>
+    <string name="browser_unavailable">تعذّرت قراءة الصفحة أو فتح المتصفح.</string>
+    <string name="research_label">بحث</string>
+    <string name="research_summary">قراءة هذه الصفحة عبر HTTPS؟ سيتلقّى الموقع طلبك. %1$s</string>
+    <string name="browser_read">قراءة داخل MA Agent</string>
+    <string name="browser_loading">جارٍ قراءة الصفحة…</string>
+    <string name="browser_external">فتح في متصفح أندرويد</string>
+    <string name="browser_close_tab">إغلاق علامة التبويب</string>
 </resources>

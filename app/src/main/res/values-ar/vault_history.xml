@@ -13,4 +13,7 @@
     <string name="vault_history_confirm_erase">هل تريد حذف جميع المحادثات المؤرشفة ومفتاح تشفيرها؟ لن تتأثر مذكرتك الخاصة أو سجل المهام.</string>
     <string name="vault_history_erased">حُذفت المحادثات المحفوظة.</string>
     <string name="vault_history_erase_failed">تعذّر التحقق من حذف الأرشيف.</string>
+    <string name="vault_search">البحث في المهام المحفوظة</string>
+    <string name="vault_no_matches">لا توجد مهام محفوظة مطابقة.</string>
+    <string name="vault_reuse">مراجعة هذه المهمة مجددًا</string>
 </resources>
